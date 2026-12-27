@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CloudAdminController;
+use App\Http\Controllers\PublicBoardController;
 use App\Services\Bus;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
@@ -17,9 +18,11 @@ if (! app()->environment('testing') && ! config('flow.public')) {
     return;
 }
 Route::view('/', 'app');
+Route::get('board', fn () => redirect('/#/board'));
 Route::prefix('api/v1')->group(function () {
     require __DIR__.'/registration.php';
     Route::get('health', fn () => ['ok' => true, 'service' => 'PDH QFlow cloud', 'time' => now('Asia/Bangkok')->toIso8601String()])->middleware('throttle:60,1');
+    Route::get('public/board', [PublicBoardController::class, 'show'])->middleware('throttle:120,1');
 
     Route::post('public/journey', function (Request $r) {
         $token = $r->validate(['token' => 'required|string|min:32|max:256'])['token'];

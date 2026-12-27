@@ -22,6 +22,9 @@ return [
     // Allows the intranet to pull/push through /api/v1/sync/exchange.
     'sync_enabled' => (bool) env('CLOUD_SYNC_ENABLED', false),
 
+    // Emergency switch for the anonymous queue board only (HN portal stays up).
+    'board_enabled' => (bool) env('CLOUD_BOARD_ENABLED', true),
+
     // true = return the OTP code in the API response (local/testing only, never production).
     'otp_mock' => (bool) env('CLOUD_OTP_MOCK', in_array($env, ['local', 'testing'], true)),
 

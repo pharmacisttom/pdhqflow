@@ -82,6 +82,11 @@ class Bus
 
             return;
         }
+        if ($e['type'] === 'PUBLIC_QUEUE_BOARD_UPDATED') {
+            self::applyBoard($id, $v, $p, (int) $e['time']);
+
+            return;
+        }
         abort_unless(in_array($e['type'], ['QUEUE_SNAPSHOT_UPDATED', 'QUEUE_TICKET_ISSUED', 'QUEUE_TRANSFERRED', 'QUEUE_CALLED', 'QUEUE_SKIPPED', 'QUEUE_COMPLETED', 'QUEUE_CANCELLED', 'QUEUE_STATUS_UPDATED', 'QR_TOKEN_REVOKED'], true), 422);
         $safe = Validator::make($p, [
             'hash' => 'required|string|size:64', 'number' => 'required|string|max:40', 'point' => 'required|string|max:30', 'location' => 'nullable|string|max:100', 'room' => 'nullable|string|max:100',
@@ -91,6 +96,74 @@ class Bus
             'his_oqueue_status' => 'nullable|string|max:10',
         ])->validated();
         DB::table('projections')->updateOrInsert(['id' => $id], ['hash' => $safe['hash'], 'snapshot' => json_encode($safe), 'stamp' => $e['time']]);
+    }
+
+    /**
+     * Public queue board event from the intranet. Only numbers / counts are kept;
+     * anything else in the payload is dropped so no patient data can reach the
+     * anonymous /api/v1/public/board endpoint.
+     */
+    private static function applyBoard(string $id, int $v, array $p, int $time): void
+    {
+        $data = Validator::make($p, [
+            'facility' => 'required|string|max:20',
+            'hospital' => 'required|string|max:120',
+            'date' => 'required|date_format:Y-m-d',
+            'generated_at' => 'required|integer|min:1700000000',
+            'points' => 'present|array|max:80',
+            'points.*.code' => 'required|string|regex:/^[A-Z][A-Z0-9]{0,11}$/',
+            'points.*.name' => 'required|string|max:120',
+            'points.*.room' => 'nullable|string|max:120',
+            'points.*.building' => 'nullable|string|max:120',
+            'points.*.floor' => 'nullable|string|max:30',
+            'points.*.english' => 'nullable|string|max:120',
+            'points.*.counts' => 'required|array',
+            'points.*.counts.waiting' => 'required|integer|min:0|max:100000',
+            'points.*.counts.called' => 'required|integer|min:0|max:100000',
+            'points.*.counts.serving' => 'required|integer|min:0|max:100000',
+            'points.*.counts.completed' => 'required|integer|min:0|max:100000',
+            'points.*.called' => 'present|array|max:200',
+            'points.*.called.*.number' => 'required|string|max:30',
+            'points.*.called.*.his_queue' => 'nullable|integer|min:0|max:100000',
+            'points.*.serving' => 'present|array|max:200',
+            'points.*.serving.*.number' => 'required|string|max:30',
+            'points.*.serving.*.his_queue' => 'nullable|integer|min:0|max:100000',
+            'points.*.waiting' => 'present|array|max:200',
+            'points.*.waiting.*.number' => 'required|string|max:30',
+            'points.*.waiting.*.his_queue' => 'nullable|integer|min:0|max:100000',
+        ])->validate();
+
+        $numbers = static function (array $items): array {
+            return array_map(static function (array $i): array {
+                $row = ['number' => (string) $i['number']];
+                if (array_key_exists('his_queue', $i) && $i['his_queue'] !== null) {
+                    $row['his_queue'] = (int) $i['his_queue'];
+                }
+
+                return $row;
+            }, $items);
+        };
+
+        $points = [];
+        foreach ($data['points'] as $pt) {
+            $points[] = [
+                'code' => $pt['code'], 'name' => $pt['name'], 'room' => $pt['room'] ?? null,
+                'building' => $pt['building'] ?? null, 'floor' => $pt['floor'] ?? null, 'english' => $pt['english'] ?? null,
+                'counts' => [
+                    'waiting' => (int) $pt['counts']['waiting'], 'called' => (int) $pt['counts']['called'],
+                    'serving' => (int) $pt['counts']['serving'], 'completed' => (int) $pt['counts']['completed'],
+                ],
+                'called' => $numbers($pt['called']), 'serving' => $numbers($pt['serving']), 'waiting' => $numbers($pt['waiting']),
+            ];
+        }
+        $board = [
+            'facility' => $data['facility'], 'hospital' => $data['hospital'], 'date' => $data['date'],
+            'generated_at' => (int) $data['generated_at'], 'points' => $points,
+        ];
+        DB::table('queue_boards')->updateOrInsert(['id' => $id], [
+            'facility' => $data['facility'], 'snapshot' => json_encode($board, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'version' => $v, 'stamp' => $time, 'updated_at' => now(),
+        ]);
     }
 
     public function exchange(Request $r)

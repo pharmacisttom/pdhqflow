@@ -77,3 +77,9 @@
 
 ดู [VPS_DEPLOYMENT_TH.md](VPS_DEPLOYMENT_TH.md) — ตั้ง CLOUD_PUBLIC_ENABLED, CLOUD_SYNC_ENABLED, SYNC_SHARED_KEY, CLOUD_API_URL, SMTP; คำขอ HN ออนไลน์จะมาที่เมนู **คำขอ HN ออนไลน์** หลังซิงก์
 
+## กระดานคิวสาธารณะ (v5.3)
+
+- เปิด/ปิดจุดที่จะแสดง: **จัดการจุดบริการ → แก้ไขจุด → “แสดงจุดนี้บนกระดานคิวสาธารณะ (ไม่แสดงชื่อ/HN)”** (ค่าเริ่มต้นปิด; REG เปิดแล้ว)
+- URL: `https://hn.pluakdaenghospital.cloud/#/board` · แสดงกำลังเรียก / กำลังให้บริการ / คิวรอ / จำนวนคิว / เสร็จสิ้นวันนี้ (+ คิว HIS) · refresh 15 วินาที
+- ข้อมูลอัปเดตจาก 240 ทุกนาทีผ่าน `flow:sync` (ครั้งเดียวกับ HN) — ถ้าต้องการปิดเฉพาะกระดานคิว ให้ตั้ง `CLOUD_BOARD_ENABLED=false` ที่ cloud แล้ว `php artisan config:cache`
+- ดูรายละเอียดแผน/checklist/PDPA/rollback: [HOSTINGER_VPS_GO_LIVE_PLAN_TH.md](HOSTINGER_VPS_GO_LIVE_PLAN_TH.md)

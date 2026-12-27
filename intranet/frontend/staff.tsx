@@ -67,6 +67,7 @@ type Point = {
   roomcode?: string | null;
   clinic?: string | null;
   send_scr_room?: string | null;
+  public_board?: boolean;
 };
 type Slot = {
   id: number;
@@ -1155,7 +1156,7 @@ function Settings({
               reserved: Number(f.reserved),
               id: s?.id,
             }
-          : {}),
+          : { public_board: !!f.public_board }),
       });
       choose(undefined);
       reset((v) => v + 1);
@@ -1378,6 +1379,16 @@ function Settings({
             />{" "}
             เปิดให้บริการ
           </label>
+          {!slots && (
+            <label className="sf-check">
+              <input
+                type="checkbox"
+                name="public_board"
+                defaultChecked={!!p?.public_board}
+              />{" "}
+              แสดงจุดนี้บนกระดานคิวสาธารณะ (ไม่แสดงชื่อ/HN)
+            </label>
+          )}
           <button className="sf-main">บันทึก</button>
           {edit && (
             <button type="button" onClick={() => choose(undefined)}>

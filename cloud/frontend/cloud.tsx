@@ -20,6 +20,7 @@ import {
   IdCard,
   Inbox,
   MapPin,
+  Monitor,
   RefreshCw,
   ScanLine,
   ShieldCheck,
@@ -162,6 +163,172 @@ function Building() {
   );
 }
 
+type BoardItem = { number: string; his_queue?: number | null };
+type BoardPoint = {
+  code: string;
+  name: string;
+  room?: string | null;
+  building?: string | null;
+  floor?: string | null;
+  english?: string | null;
+  counts: { waiting: number; called: number; serving: number; completed: number };
+  called: BoardItem[];
+  serving: BoardItem[];
+  waiting: BoardItem[];
+};
+type Board = {
+  facility: string;
+  hospital: string;
+  date: string;
+  generated_at: number;
+  points: BoardPoint[];
+};
+
+function PublicBoard({ l }: { l: (a: string, b: string) => string }) {
+  const q = useQuery({
+    queryKey: ["public-board"],
+    queryFn: () => api("public/board"),
+    refetchInterval: 15000,
+    retry: false,
+  });
+  const b: Board | undefined = q.data?.board;
+  const updated = q.data?.updated
+    ? new Date(q.data.updated * 1000).toLocaleTimeString("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+  const err = q.error instanceof Error ? q.error.message : "";
+
+  return (
+    <section className="cl-panel cl-board">
+      <div className="cl-board-top">
+        <div>
+          <p className="cl-kicker">
+            <Monitor size={18} /> {l("กระดานคิวสาธารณะ", "Public queue board")}
+          </p>
+          <h1>{b?.hospital || l("โรงพยาบาลปลวกแดง", "Pluakdaeng Hospital")}</h1>
+          <p className="cl-board-date">
+            {b?.date
+              ? new Date(b.date + "T00:00:00").toLocaleDateString("th-TH", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })
+              : ""}
+            {updated ? " · " + l("อัปเดต ", "Updated ") + updated : ""}
+          </p>
+        </div>
+        <button className="cl-lang" onClick={() => q.refetch()}>
+          <RefreshCw size={16} /> {l("รีเฟรช", "Refresh")}
+        </button>
+      </div>
+      {q.isLoading ? (
+        <p role="status">…</p>
+      ) : q.isError ? (
+        <p role="alert">
+          {err || l("ยังไม่มีข้อมูลคิวที่เผยแพร่", "No published queue data yet.")}
+        </p>
+      ) : !b || !b.points?.length ? (
+        <p role="alert">
+          {l(
+            "ยังไม่มีจุดบริการที่เปิดแสดงคิวสาธารณะ",
+            "No service points are published yet.",
+          )}
+        </p>
+      ) : (
+        <>
+          {q.data?.stale && (
+            <div className="cl-tip">
+              <RefreshCw size={16} />{" "}
+              {l(
+                "ข้อมูลอาจไม่ใช่ล่าสุด โปรดตรวจสอบที่จุดบริการ",
+                "The board may be stale. Please check at the service desk.",
+              )}
+            </div>
+          )}
+          <div className="cl-board-grid">
+            {b.points.map((p) => (
+              <article key={p.code} className="cl-board-card">
+                <header className="cl-board-cardhead">
+                  <div>
+                    <h2>{p.name}</h2>
+                    <small>
+                      {[
+                        p.english || p.code,
+                        p.room,
+                        p.building,
+                        p.floor ? l("ชั้น ", "Floor ") + p.floor : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  </div>
+                </header>
+                <div className="cl-board-now">
+                  <small>{l("กำลังเรียก", "Now calling")}</small>
+                  <div className="cl-board-big">
+                    {p.called.length === 0 ? (
+                      <span className="cl-board-empty">—</span>
+                    ) : (
+                      p.called.map((i, idx) => (
+                        <strong key={"c" + idx}>
+                          {i.number}
+                          {i.his_queue ? <small>HIS {i.his_queue}</small> : null}
+                        </strong>
+                      ))
+                    )}
+                  </div>
+                </div>
+                {p.serving.length > 0 && (
+                  <div className="cl-board-serving">
+                    <small>{l("กำลังให้บริการ", "In service")}</small>
+                    <div>
+                      {p.serving.map((i, idx) => (
+                        <span key={"s" + idx}>
+                          {i.number}
+                          {i.his_queue ? " · HIS " + i.his_queue : ""}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="cl-board-waiting">
+                  <div className="cl-board-label">
+                    {l("รอเรียก", "Waiting")} <b>{p.counts.waiting}</b>
+                  </div>
+                  <div className="cl-board-list">
+                    {p.waiting.length === 0 ? (
+                      <span className="cl-board-empty">—</span>
+                    ) : (
+                      p.waiting.map((i, idx) => (
+                        <span key={"w" + idx}>
+                          {i.number}
+                          {i.his_queue ? <small>HIS {i.his_queue}</small> : null}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+                <footer className="cl-board-foot">
+                  {l("เสร็จสิ้นวันนี้", "Completed today")}{" "}
+                  <b>{p.counts.completed}</b>
+                </footer>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="cl-board-note">
+        {l(
+          "แสดงเฉพาะหมายเลขคิวและจำนวนคิว ไม่มีชื่อหรือ HN · ระบบอัปเดตทุก 15 วินาที",
+          "Queue numbers and counts only — no names or HN. Refreshes every 15 seconds.",
+        )}
+      </p>
+    </section>
+  );
+}
+
 const kinds = [
   "thai",
   "nonthai",
@@ -218,6 +385,7 @@ export default function Cloud() {
   const [msg, setMsg] = useState("");
   const [hn, setHn] = useState("");
   const adminMode = pathname === "/admin";
+  const boardMode = pathname === "/board";
   const [adminKey, setAdminKey] = useState(
     () => sessionStorage.getItem("pdh-cloud-admin") || "",
   );
@@ -485,7 +653,9 @@ export default function Cloud() {
             "Pluakdaeng Hospital · online HN registration & queue tracking",
           )}
         </div>
-        {adminMode ? (
+        {boardMode ? (
+          <PublicBoard l={l} />
+        ) : adminMode ? (
           <section className="cl-panel">
             <p className="cl-kicker">
               <ShieldCheck size={18} />
@@ -720,6 +890,11 @@ export default function Cloud() {
                 "Already have a navigation sheet? Scan its QR to track your queue.",
               )}
             </p>
+            <button className="cl-board-link" onClick={() => nav("/board")}>
+              <Monitor size={18} />
+              {l("ดูกระดานคิวรวมของโรงพยาบาล", "View the public queue board")}
+              <ArrowRight size={18} />
+            </button>
             <section className="cl-faq">
               <h2>
                 <CircleHelp />

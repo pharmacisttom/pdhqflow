@@ -1,4 +1,19 @@
-# PDH QFlow v5.2 • สถานะล่าสุด (27 ธ.ค. 2569) — **เปิด HN ใหม่ใน HIMPRO 254 ได้จริง (เขียน `pt.pt`)**
+# PDH QFlow v5.3 • สถานะล่าสุด (27 ธ.ค. 2569) — **กระดานคิวสาธารณะพร้อมขึ้น Hostinger VPS**
+
+## สิ่งที่ทำรอบ v5.3
+- **หน้า `#/board`** บน cloud (responsive, ไทย/อังกฤษ, refresh 15 วินาที) — ต่อจุดบริการแสดง กำลังเรียก / กำลังให้บริการ / คิวรอ / จำนวนคิว / เสร็จสิ้นวันนี้ (+ คิว HIS)
+- **API สาธารณะ** `GET /api/v1/public/board` → snapshot `queue_boards` (อ่านอย่างเดียว, `throttle:120,1`, `stale` เกิน 180 วิ) · ยังไม่มี snapshot = 404 “ยังไม่มีข้อมูลคิวที่เผยแพร่”
+- **opt-in รายจุด**: migration `service_points.public_board` default **false** + checkbox ในหน้าจัดการจุดบริการ · เปิดแล้วเฉพาะ **REG** (จุดเดียวที่มี)
+- **ไม่แสดงชื่อ/HN/token** — `PublicQueueBoard` ส่งเฉพาะ number/state/his_queue/counts; cloud `Bus::applyBoard()` validate และสร้าง snapshot ใหม่จาก whitelist (ตัด field แปลกปลอมทิ้ง)
+- **ส่งผ่าน flow:sync เดิม**: `PublicQueueBoard::publishIfChanged()` สร้าง event `PUBLIC_QUEUE_BOARD_UPDATED` (aggregate UUID คงที่ต่อ facility, version เพิ่ม, hash กัน emit ซ้ำ) ก่อน `Bus::sync()` ในรอบเดียวกัน · มี `php artisan flow:board` แมนนวล
+- **สวิตช์ฉุกเฉิน** `CLOUD_BOARD_ENABLED=false` → board 503 แต่พอร์ทัล HN ยังทำงาน · `CLOUD_PUBLIC_ENABLED=false` = ปิด cloud ทั้งหมด · `/board` redirect ไป `/#/board` · landing มีปุ่มไปกระดานคิว
+- **แผนนำขึ้น Hostinger VPS**: [docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md](docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md) — phases, prerequisites, env, checklist, PDPA, rollback, communications, timeline
+- **tests**: intranet **52 / 838** · cloud **16 / 116** · E2E local: flow:sync ส่ง board จริงจาก 240 → cloud สำเร็จ + ภาพ `evidence-v5/35…36-public-queue-board-*.png` (snapshot ตัวเลขสมมติ, ล้างแล้ว) · ล้าง `public_board.hash/version` cache และคืน `.env` แล้ว
+- **ยังไม่ deploy Hostinger จริง** — ต้องมี SSH/access + DNS `hn.pluakdaenghospital.cloud` (NXDOMAIN) + ยืนยันว่า `pluakdaenghospital.cloud → 187.52.117.39` เป็น Hostinger VPS เครื่องที่จะใช้
+
+---
+
+# PDH QFlow v5.2 • สถานะ (27 ธ.ค. 2569) — **เปิด HN ใหม่ใน HIMPRO 254 ได้จริง (เขียน `pt.pt`)**
 
 ## สิ่งที่ทำรอบ v5.2 (ตามภาพหน้าจอ HIMPRO “จุดจัดการผู้ป่วย”)
 - **`HimHnRegistrar`**: เปิด HN ใหม่ด้วยกลไกเดียวกับ `pt.NewHNV2` — `GET_LOCK('NEWHN',5)` → `hosdata.docno` (code HN, year 2026, `no=598725`, width 7) → `no+1` = **HN 0598726** → UPDATE docno → `INSERT pt.pt` → commit transaction

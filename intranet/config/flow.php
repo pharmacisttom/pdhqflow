@@ -9,6 +9,7 @@ return [
     'live' => env('QFLOW_INTRANET_ENABLED', false),
     'profile' => env('QFLOW_PROFILE', 'dedicated'),
     'facility' => env('HIS_PCUCODE', ''),
+    'hospital_name' => env('QFLOW_HOSPITAL_NAME', 'โรงพยาบาลปลวกแดง'),
     'side' => 'intranet',
     'portal' => env('LOCAL_PORTAL'),
 

@@ -60,4 +60,13 @@ E2E: cloud submit (mock OTP) → `flow:sync` → reviews pending → approve →
 - `pttitle=นาย`, `ptfname=ทดสอบ`, `ptlname=ระบบเอชเอ็น` (ภาษาไทยครบหลัง `SET NAMES utf8mb4`), `ptsex=SX1`, `pcucode=10832`, `typeHn=HNTY1`
 - หลัง rollback: `docno.no=598725`, `pt_count=591372`, `max_hn=0598725` เหมือนก่อนรัน (unchanged=YES) — **ไม่มีข้อมูล HN ทดสอบค้างในฐานจริง**
 
-`intranet-tests.txt` = `OK (49 tests, 813 assertions)` · `cloud-tests.txt` = `OK (13 tests, 95 assertions)`
+**ส่วนที่ 6 — v5.3 กระดานคิวสาธารณะ `#/board` (local cloud snapshot, ตัวเลขสมมติ):**
+
+| ภาพ | สิ่งที่เห็น |
+|---|---|
+| 35-public-queue-board-desktop.png | กระดานคิวสาธารณะ desktop 1440px — REG “ลงทะเบียน”: กำลังเรียก REG-103, กำลังให้บริการ REG-104, รอเรียก 6 คิว, เสร็จสิ้นวันนี้ 12 |
+| 36-public-queue-board-mobile.png | กระดานคิวเดียวกันบนมือถือ 420px — การ์ดคิว responsive, ตัวเลขใหญ่อ่านง่าย, มีหมายเหตุ “ไม่มีชื่อหรือ HN” |
+
+E2E local: เปิด cloud public + intranet sync ชั่วคราว → `flow:sync` emit `PUBLIC_QUEUE_BOARD_UPDATED` → cloud `/api/v1/public/board` 200 (REG, counts 0) → เติมตัวเลขสมมติผ่าน `Bus::consume` (REG-103…110) → Playwright ตรวจข้อความ + ไม่มี console error · หลังทดสอบคืน `.env`, ลบ `queue_boards` และ cache `public_board.hash/version` แล้ว · ไม่ได้ deploy Hostinger จริง
+
+`intranet-tests.txt` = `OK (52 tests, 838 assertions)` · `cloud-tests.txt` = `OK (16 tests, 116 assertions)`

@@ -147,6 +147,20 @@ CLOUD_SYNC_ENABLED=true
 - ทดสอบ dry-run กับ 254 จริงแล้ว (transaction + rollback): ได้เลขถัดไป `0598726`, ชื่อไทยอ่านกลับถูกต้อง, `docno.no=598725` และจำนวน/pt.pt ไม่เปลี่ยน — ดู `evidence-v5/hn-254-dryrun.txt`
 - ก่อนเปิดใช้ครั้งแรก/หลังเปลี่ยน credential: `php tools/dryrun_hn_register.php` (ใช้ข้อมูลสมมติและ **rollback** ทุกครั้ง; ต้องมี `HIMPRO_WRITE_ENABLED` + `HIMPRO_PATIENT_WRITE_ENABLED` = true) → ต้องได้ `unchanged=YES`
 
+## 5.2 กระดานคิวสาธารณะ (v5.3) — แผนขึ้น Hostinger VPS
+
+รายละเอียดแผน/checklist/rollback/PDPA อยู่ใน [HOSTINGER_VPS_GO_LIVE_PLAN_TH.md](HOSTINGER_VPS_GO_LIVE_PLAN_TH.md)
+
+- URL: `https://hn.pluakdaenghospital.cloud/#/board` (`/board` redirect มาที่นี่)
+- แสดงเฉพาะจุดบริการที่ `service_points.public_board = true` (ค่าเริ่มต้น false; REG เปิดแล้ว) · **ไม่แสดงชื่อ/HN/token**
+- ข้อมูล: กำลังเรียก · กำลังให้บริการ · รายการคิวที่รอ · จำนวนคิว · จำนวนเสร็จสิ้นวันนี้ (+ คิว HIS ถ้ามี) · refresh 15 วินาที
+- ตั้งค่า: VPS `.env` `CLOUD_BOARD_ENABLED=true` (สวิตช์ปิดกระดานคิวอย่างเดียว โดยพอร์ทัล HN ยังใช้ได้); 240 ตั้ง `CLOUD_SYNC_ENABLED=true` + `CLOUD_API_URL`
+- ทุกนาที `flow:sync` จะ build snapshot (`PublicQueueBoard`) → emit `PUBLIC_QUEUE_BOARD_UPDATED` → cloud เก็บ `queue_boards` → `GET /api/v1/public/board`
+- ตรวจ: `curl https://hn…/api/v1/public/board` → `board.points[].called/serving/waiting` · `stale=false`; ถ้ายังไม่มี snapshot = 404
+- ตั้งจุดที่แสดง: intranet → จัดการจุดบริการ → “แสดงจุดนี้บนกระดานคิวสาธารณะ (ไม่แสดงชื่อ/HN)”
+- Rollback เร็ว: `CLOUD_BOARD_ENABLED=false` → `php artisan config:cache` (board 503, cloud อื่นทำงานต่อ)
+- เทสต์: cloud 16/116 · intranet 52/838 · หลักฐาน UI `evidence-v5/35…36-public-queue-board-*.png`
+
 ## 7. ไฟล์ที่เกี่ยวข้อง
 
 | ไฟล์ | หน้าที่ |
@@ -159,3 +173,7 @@ CLOUD_SYNC_ENABLED=true
 | `intranet/app/Services/Bus.php` | HTTPS + HMAC sync ไป `/api/v1/sync/exchange` |
 | `intranet/app/Services/HimRegistrationReview.php` | ตรวจ/อนุมัติคำขอ HN + ค้น 251 (live) |
 | `intranet/resources/views/track.blade.php` | หน้า track สาธารณะในเครื่อง (fallback เมื่อไม่มี CLOUD_API_URL) |
+| `intranet/app/Services/PublicQueueBoard.php` | สร้าง snapshot คิวสาธารณะจากจุดที่ opt-in + emit เมื่อเปลี่ยน |
+| `cloud/app/Http/Controllers/PublicBoardController.php` | `GET /api/v1/public/board` |
+| `cloud/frontend/cloud.tsx` | หน้า `#/board` (PublicBoard) |
+| `docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md` | แผนขึ้น Hostinger VPS + checklist + rollback |

@@ -1,3 +1,16 @@
+# PDH QFlow v5.3 • ความคืบหน้า (27 ธ.ค. 2569) — กระดานคิวสาธารณะสำหรับ Hostinger VPS
+
+- **หน้า `#/board` (cloud)** + `GET /api/v1/public/board` + `/board` redirect · landing มีลิงก์ · responsive, refresh 15 วินาที, ไทย/อังกฤษ
+- **ข้อมูลที่แสดง**: กำลังเรียก / กำลังให้บริการ / คิวรอ / จำนวนคิว / เสร็จสิ้นวันนี้ (+ HIS) · ไม่มีชื่อ/HN/token — cloud sanitize ซ้ำใน `Bus::applyBoard`
+- **opt-in จุด**: `service_points.public_board` default false + checkbox หน้าจัดการจุดบริการ · เปิดเฉพาะ REG
+- **ส่ง**: `PublicQueueBoard::build/publishIfChanged` → event `PUBLIC_QUEUE_BOARD_UPDATED` (`aggregate` UUID ต่อ facility, version, hash กันซ้ำ) → `flow:sync` ส่งในรอบเดียวกัน · `php artisan flow:board`
+- **สวิตช์**: `CLOUD_BOARD_ENABLED=false` ปิดเฉพาะ board (503) · `/api/v1/public/board` 404 ก่อนมี snapshot · `stale` > 180 วิ
+- **แผนขึ้น Hostinger VPS**: `docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md` (phase 0–6, env, checklist, PDPA, rollback, communications, timeline)
+- Tests: intranet **52 / 838** · cloud **16 / 116** · E2E local `flow:sync` ส่ง board 240→cloud สำเร็จ · ภาพ `evidence-v5/35…36` (ตัวเลขสมมติ, ล้างแล้ว) · คืน `.env`/cache แล้ว
+- ยังไม่ deploy จริง/ไม่มี SSH credential · DNS `hn.pluakdaenghospital.cloud` ยังไม่มี · ต้องยืนยันว่า 187.52.117.39 เป็น Hostinger VPS
+
+---
+
 # PDH QFlow v5.2 • ความคืบหน้า (27 ธ.ค. 2569) — เปิด HN ใหม่ใน HIMPRO 254 (`pt.pt`)
 
 - **HimHnRegistrar**: `GET_LOCK('NEWHN',5)` → `hosdata.docno` code HN/year 2026 no=598725 width 7 → no+1 = 0598726 → UPDATE → `INSERT pt.pt` → commit (ตามแบบ `pt.NewHNV2`) · cardid มีขีด · pttitle/fname/lname แยกจากชื่อ · ptsex SX1/SX2 · ptdobtrust AGETY1 · married MA1 · ptnation/ptrace 99 · religion RL1 · pcucode 10832 · typeHn HNTY1 · encrypted/sendamp/sendpro 0 · passport

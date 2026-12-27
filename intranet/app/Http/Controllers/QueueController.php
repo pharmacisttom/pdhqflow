@@ -197,6 +197,7 @@ class QueueController extends Controller
             'english' => 'nullable|string|max:150', 'building' => 'nullable|string|max:120',
             'floor' => 'nullable|string|max:50', 'description' => 'nullable|string|max:250',
             'roomcode' => 'nullable|string|max:20', 'clinic' => 'nullable|string|max:20', 'send_scr_room' => 'nullable|string|max:20',
+            'public_board' => 'sometimes|boolean',
         ]);
         $this->authorizeQueue($v['code'], true);
 
