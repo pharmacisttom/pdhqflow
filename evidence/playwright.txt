@@ -1,0 +1,23 @@
+landing 0
+login 0
+dashboard 0
+registration 0
+passport 0
+otp 0
+status 0
+{"pending":0,"failed":0,"sent":42,"received":3,"last":"2026-12-24T17:04:26+07:00"}
+matching 0
+{"pending":0,"failed":0,"sent":43,"received":3,"last":"2026-12-24T17:04:30+07:00"}
+approved 0
+points 0
+slots 0
+sync 0
+reports 0
+audit 0
+issue 0
+queue 0
+tv 0
+sheet 0
+pages 1 { width: 420, height: 594.95996 }
+journey 0
+completed

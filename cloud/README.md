@@ -1,0 +1,3 @@
+# pdhqflow / cloud
+Local XAMPP lab. PHP 8.2, Laravel 12, Composer, Node 22. Apache path /pdhqflow/cloud/public/. Source in app, routes, database/migrations and frontend. Each app needs its own .env, APP_KEY, database/database.sqlite and cookie name. Share only the random LOCAL_BRIDGE_KEY on loopback. After composer install run php artisan key:generate on a fresh install only, then php artisan migrate on an empty local SQLite file. Use a synthetic .test email.
+Run php vendor/bin/phpunit. See DESIGN.md for UI build and SECURITY.md for limits. deploy/target.env.example is deliberately locked and cannot boot.

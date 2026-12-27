@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Services;
+
+use Dotenv\Dotenv;
+use PDO;
+use RuntimeException;
+
+final class Hospital
+{
+    public static function profile(string $side): array
+    {
+        if (! in_array($side, ['240', '251', '254'], true)) {
+            throw new RuntimeException('Unknown host');
+        }
+        $shared = config('flow.profile') === 'pdhtime';
+        $pdhtimeEnv = file_exists(dirname(base_path()).'/pdhtime/.env')
+            ? dirname(base_path()).'/pdhtime/.env'
+            : dirname(base_path(), 2).'/pdhtime/.env';
+        $env = $shared ? Dotenv::parse(file_get_contents($pdhtimeEnv)) : Dotenv::parse(file_get_contents(base_path('.env')));
+        $prefix = match ($side) {
+            '240' => $shared ? 'DB_XAMPP_' : 'DB_',
+            '251' => $shared ? 'HIS_DB_' : 'HIMPRO_READ_',
+            '254' => 'HIS_MAIN_',
+        };
+        $isServer240 = $side === '240' && (
+            in_array($_SERVER['SERVER_ADDR'] ?? ($_SERVER['LOCAL_ADDR'] ?? ''), ['192.168.111.240'], true)
+            || str_starts_with($_SERVER['HTTP_HOST'] ?? '', '192.168.111.240')
+        );
+        if ($isServer240 && ! empty($env['DB_LOCAL_USERNAME']) && ! empty($env['DB_LOCAL_PASSWORD'])) {
+            return [
+                'host' => 'localhost',
+                'port' => (int) ($env['DB_LOCAL_PORT'] ?? 3306),
+                'username' => $env['DB_LOCAL_USERNAME'],
+                'password' => $env['DB_LOCAL_PASSWORD'],
+            ];
+        }
+        $host = '192.168.111.'.$side;
+        $port = (int) ($env[$prefix.'PORT'] ?? 3306);
+        $username = $env[$prefix.'USERNAME'] ?? '';
+        $password = $env[$prefix.'PASSWORD'] ?? '';
+        if (($env[$prefix.'HOST'] ?? '') !== $host || $username === '' || $password === '' || $port < 1 || $port > 65535) {
+            throw new RuntimeException('Missing hospital profile');
+        }
+
+        return compact('host', 'port', 'username', 'password');
+    }
+
+    private static function readOnly(callable $fn, string $errorMessage)
+    {
+        abort_unless(config('flow.live') && config('flow.read') && config('database.default') === 'mysql' && config('database.connections.mysql.database') === 'qflow', 503, 'ยังไม่ได้เปิดการอ่าน HIMPRO');
+        try {
+            $p = self::profile('251');
+            $db = new PDO("mysql:host={$p['host']};port={$p['port']};charset=utf8mb4", $p['username'], $p['password'], [
+                PDO::ATTR_TIMEOUT => 4, PDO::ATTR_EMULATE_PREPARES => false, PDO::MYSQL_ATTR_MULTI_STATEMENTS => false, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $db->exec('START TRANSACTION READ ONLY');
+            try {
+                return $fn($db);
+            } finally {
+                $db->rollBack();
+            }
+        } catch (\Throwable $e) {
+            abort(503, $errorMessage);
+        }
+    }
+
+    public static function visits(string $hn): array
+    {
+        return self::readOnly(
+            fn (PDO $db) => (new HimproVisitReader($db, config('flow.facility'), ['0']))->today($hn),
+            'ตรวจการยื่นบัตรกับ HIMPRO ไม่สำเร็จ กรุณาติดต่อเวชระเบียน'
+        );
+    }
+
+    public static function patientByHn(string $hn): ?array
+    {
+        return self::readOnly(
+            fn (PDO $db) => (new HimproPatientReader($db))->findByHn($hn),
+            'ค้นหาข้อมูลผู้ป่วยจาก HIMPRO ไม่สำเร็จ กรุณาติดต่อเวชระเบียน'
+        );
+    }
+
+    public static function patientForWrite(string $hn): ?array
+    {
+        return self::readOnly(
+            fn (PDO $db) => (new HimproPatientReader($db))->findForWrite($hn),
+            'ค้นหาข้อมูลผู้ป่วยจาก HIMPRO เพื่อรับเข้าคิวไม่สำเร็จ กรุณาติดต่อเวชระเบียน'
+        );
+    }
+
+    public static function matchRegistration(array $profile): array
+    {
+        return self::readOnly(
+            fn (PDO $db) => (new HimproPatientReader($db))->matchRegistration($profile),
+            'ตรวจสอบข้อมูลซ้ำกับ HIMPRO ไม่สำเร็จ กรุณาติดต่อเวชระเบียน'
+        );
+    }
+
+    public static function references(): array
+    {
+        return self::readOnly(
+            fn (PDO $db) => (new HimproReferenceReader($db, '.', (string) config('flow.facility')))->references(),
+            'โหลดข้อมูลอ้างอิงจาก HIMPRO ไม่สำเร็จ'
+        );
+    }
+
+    public static function mainPdo(): PDO
+    {
+        abort_unless(config('flow.live') && env('HIMPRO_WRITE_ENABLED', false), 503, 'ยังไม่เปิดสิทธิ์การเขียนข้อมูลไปยัง HIMPRO 254');
+        $p = self::profile('254');
+        $db = new PDO("mysql:host={$p['host']};port={$p['port']};dbname=opd;charset=tis620", $p['username'], $p['password'], [
+            PDO::ATTR_TIMEOUT => 5,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+        $db->exec('SET NAMES tis620');
+        $db->exec("SET time_zone = '+07:00'");
+
+        return $db;
+    }
+}
+

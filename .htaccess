@@ -1,0 +1,6 @@
+Options -Indexes
+Require local
+RewriteEngine On
+RewriteRule ^$ /pdhqflow/intranet/public/ [R=302,L]
+RewriteRule !^(cloud|intranet)/public(/|$) - [F,NC]
+

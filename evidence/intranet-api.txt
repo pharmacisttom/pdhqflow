@@ -1,0 +1,24 @@
+
+  GET|HEAD   api/v1/accounts .................................................................. routes/accounts.php:11
+  POST       api/v1/accounts .................................................................. routes/accounts.php:12
+  POST       api/v1/accounts/{id}/access ...................................................... routes/accounts.php:17
+  POST       api/v1/activity ..................................................................... routes/staff.php:15
+  GET|HEAD   api/v1/board ...................................................................... QueueController@board
+  POST       api/v1/call-next ................................................................... QueueController@next
+  GET|HEAD   api/v1/display .................................................................. QueueController@display
+  POST       api/v1/login ............................................................................ StaffAuth@login
+  POST       api/v1/logout .......................................................................... StaffAuth@logout
+  POST       api/v1/password ...................................................................... StaffAuth@password
+  POST       api/v1/points ..................................................................... QueueController@point
+  GET|HEAD   api/v1/queue-history ............................................................ QueueController@history
+  GET|HEAD   api/v1/session ....................................................................... StaffAuth@identity
+  POST       api/v1/slots ....................................................................... QueueController@slot
+  GET|HEAD   api/v1/sync ......................................................................... routes/staff.php:17
+  POST       api/v1/sync ......................................................................... routes/staff.php:18
+  POST       api/v1/tickets .................................................................... QueueController@issue
+  GET|HEAD   api/v1/tickets/{id}/arrival ......................................................... routes/queue.php:24
+  POST       api/v1/tickets/{id}/{action} ..................................................... QueueController@action
+  POST       api/v1/visits/lookup ................................................................ routes/queue.php:19
+
+                                                                                                   Showing [20] routes
+

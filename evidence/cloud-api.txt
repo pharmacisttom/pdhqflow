@@ -1,0 +1,14 @@
+
+  POST       api/v1/auth/email/clear .................................................... RegistrationController@clear
+  POST       api/v1/auth/email/otp ........................................................ RegistrationController@otp
+  POST       api/v1/auth/email/verify .................................................. RegistrationController@verify
+  GET|HEAD   api/v1/patient/card ......................................................... RegistrationController@card
+  GET|HEAD   api/v1/patient/hn ........................................................... RegistrationController@card
+  POST       api/v1/public/journey ................................................................. routes/web.php:14
+  POST       api/v1/registrations ....................................................... RegistrationController@store
+  POST       api/v1/registrations/{reference}/additional-information ............... RegistrationController@additional
+  GET|HEAD   api/v1/registrations/{reference}/status ................................... RegistrationController@status
+  POST       api/v1/sync/exchange .......................................................... App\Services\Bus@exchange
+
+                                                                                                   Showing [10] routes
+

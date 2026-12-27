@@ -1,0 +1,862 @@
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { toast } from "sonner";
+import { useTranslation, initReactI18next } from "react-i18next";
+import i18next from "i18next";
+import {
+  Activity,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  CircleHelp,
+  ClipboardPlus,
+  Copy,
+  Globe2,
+  Hospital,
+  IdCard,
+  Inbox,
+  MapPin,
+  RefreshCw,
+  ScanLine,
+  ShieldCheck,
+  Ticket,
+} from "lucide-react";
+import { api } from "./api";
+import "./cloud.css";
+
+const i18n = i18next.createInstance();
+void i18n.use(initReactI18next).init({
+  lng: "th",
+  fallbackLng: "th",
+  resources: {
+    th: {
+      translation: {
+        hospital: "โรงพยาบาลปลวกแดง",
+        portal: "บริการผู้ป่วยออนไลน์",
+        new: "ลงทะเบียนผู้ป่วยใหม่",
+        existing: "ค้นหา HN เดิม",
+        status: "ติดตามคำขอ",
+        id: "ข้อมูลผู้ป่วย",
+        verify: "ยืนยันอีเมล",
+        review: "ตรวจสอบ",
+        request: "ส่งคำขอ",
+        card: "บัตรประจำตัวผู้ป่วย",
+        help: "คำถามที่พบบ่อย",
+        back: "ย้อนกลับ",
+        next: "ถัดไป",
+        home: "หน้าหลัก",
+      },
+    },
+    en: {
+      translation: {
+        hospital: "Pluakdaeng Hospital",
+        portal: "Online patient services",
+        new: "Register as a new patient",
+        existing: "Find my HN",
+        status: "Track a request",
+        id: "Patient details",
+        verify: "Verify email",
+        review: "Review",
+        request: "Submit request",
+        card: "Patient card",
+        help: "Frequently asked questions",
+        back: "Back",
+        next: "Continue",
+        home: "Home",
+      },
+    },
+  },
+  interpolation: { escapeValue: false },
+});
+
+function Building() {
+  return (
+    <svg
+      className="cl-art"
+      viewBox="0 0 488 270"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern
+          id="windows"
+          width="24"
+          height="30"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect x="4" y="4" width="14" height="19" rx="2" fill="#72bcbd" />
+          <path d="M4 10H18" stroke="#388b95" strokeWidth="2" />
+        </pattern>
+        <g id="tree">
+          <path
+            d="M1 68C-21 68 -18 36 -9 11Q0 -11 9 11C18 36 21 68 1 68"
+            fill="currentColor"
+          />
+          <path
+            d="M0 31V82M0 52L-7 43M0 44L6 35"
+            stroke="#15565b"
+            strokeWidth="2.7"
+            strokeLinecap="round"
+          />
+        </g>
+      </defs>
+      <circle cx="264" cy="178" r="163" fill="#bce8dd" />
+      <circle cx="383" cy="72" r="39" fill="#ffd899" />
+      <path
+        d="M52 103h95M100 103a25 25 0 0 0-50 0M307 46h47M34 136h38"
+        stroke="#fff"
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+      <path
+        d="M127 59q9 -9 17 0q7 -10 17 0M395 116q10 -9 17 0q7 -10 17 0"
+        stroke="#418d8a"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path d="M11 240Q63 163 125 198T265 193T482 241" fill="#69bfa4" />
+      <rect x="82" y="131" width="320" height="110" fill="#f6fffe" />
+      <rect x="93" y="146" width="298" height="84" fill="url(#windows)" />
+      <rect x="76" y="126" width="332" height="10" rx="2" fill="#208884" />
+      <rect x="170" y="78" width="151" height="164" fill="#d6f0eb" />
+      <rect x="183" y="78" width="125" height="164" fill="white" />
+      <rect x="164" y="72" width="163" height="10" rx="2" fill="#135d67" />
+      <path d="M245 94v32m-16 -16h32" stroke="#06927e" strokeWidth="11" />
+      <rect x="196" y="139" width="98" height="39" fill="#96d7cd" />
+      <path d="M218 139v40m27-40v40m27-40v40" stroke="white" strokeWidth="5" />
+      <rect x="209" y="195" width="72" height="46" fill="#306773" />
+      <path
+        d="M245 195v46M185 198v43m120-43v43"
+        stroke="#99cfc9"
+        strokeWidth="5"
+      />
+      <rect x="170" y="184" width="151" height="14" rx="2" fill="#128477" />
+      <use
+        href="#tree"
+        transform="translate(55 145) scale(1.2)"
+        color="#429b82"
+      />
+      <use
+        href="#tree"
+        transform="translate(80 178) scale(.8)"
+        color="#0e7368"
+      />
+      <use
+        href="#tree"
+        transform="translate(425 123) scale(1.45)"
+        color="#20826c"
+      />
+      <use href="#tree" transform="translate(396 166)" color="#44a18a" />
+      <path
+        d="M21 243H464"
+        stroke="#267f79"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path d="M210 245H279L318 270H171Z" fill="#c6e6dd" />
+    </svg>
+  );
+}
+
+const kinds = [
+  "thai",
+  "nonthai",
+  "pink",
+  "passport",
+  "certificate",
+  "other",
+  "none",
+];
+type Form = {
+  purpose: string;
+  kind: string;
+  name: string;
+  document: string;
+  country: string;
+  dob: string;
+  guardian: string;
+  email: string;
+  reference: string;
+  locale: string;
+  notice: boolean;
+  code: string;
+  additional: string;
+};
+const initial: Form = {
+  purpose: "new",
+  kind: "thai",
+  name: "",
+  document: "",
+  country: "",
+  dob: "",
+  guardian: "",
+  email: "",
+  reference: "",
+  locale: "th",
+  notice: false,
+  code: "",
+  additional: "",
+};
+export default function Cloud() {
+  const { t, i18n: lang } = useTranslation(undefined, { i18n });
+  const th = lang.language === "th";
+  const l = (a: string, b: string) => (th ? a : b);
+  const { pathname } = useLocation();
+  const nav = useNavigate();
+  const { register, watch, setValue, reset, handleSubmit } = useForm<Form>({
+    defaultValues: initial,
+  });
+  const v = watch();
+  const [step, setStep] = useState(0);
+  const [mock, setMock] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [hn, setHn] = useState("");
+  const token = pathname.startsWith("/journey/") ? pathname.slice(9) : "";
+  const track = useQuery({
+    queryKey: ["journey", token],
+    enabled: !!token,
+    queryFn: () => api("public/journey", { token }),
+    retry: false,
+    refetchInterval: 15000,
+  });
+  const status = useQuery({
+    queryKey: ["request", v.reference],
+    enabled: step === 4,
+    queryFn: () => api("registrations/" + v.reference + "/status"),
+    retry: false,
+    refetchInterval: 15000,
+  });
+  const lookup = v.purpose === "status";
+  const international = ["passport", "certificate", "other"].includes(v.kind);
+  const id13 = ["thai", "nonthai", "pink"].includes(v.kind);
+  const ageDate = new Date();
+  ageDate.setFullYear(ageDate.getFullYear() - 18);
+  const guardian = !!v.dob && v.dob > ageDate.toISOString().slice(0, 10);
+  const names = [
+    l("บัตรประชาชนไทย", "Thai national ID"),
+    l("เลขประจำตัวคนต่างด้าว", "Non-Thai ID"),
+    l("บัตรสีชมพู", "Pink card"),
+    l("หนังสือเดินทาง", "Passport"),
+    l("หนังสือรับรองบุคคล", "Certificate of identity"),
+    l("เอกสารอื่น", "Other document"),
+    l("ไม่มีเอกสาร • ให้เจ้าหน้าที่ตรวจสอบ", "No document • staff review"),
+  ];
+  const states: Record<string, string> = {
+    submitted: l("รับคำขอแล้ว", "Request received"),
+    review: l("กำลังตรวจสอบ", "Under review"),
+    more: l("ต้องการข้อมูลเพิ่มเติม", "More information needed"),
+    approved: l("อนุมัติแล้ว", "Approved"),
+    rejected: l("กรุณาติดต่อเวชระเบียน", "Contact medical records"),
+    ISSUED: l("ออกคิวแล้ว", "Issued"),
+    WAITING_FOR_SLOT: l("รอถึงช่วงเวลา", "Awaiting time slot"),
+    CHECKED_IN: l("เช็กอินแล้ว", "Checked in"),
+    WAITING: l("รอเรียกคิว", "Waiting"),
+    CALLED: l("ถึงคิวของคุณแล้ว", "Your turn"),
+    IN_SERVICE: l("กำลังรับบริการ", "In service"),
+    ON_HOLD: l("พักคิว", "On hold"),
+    SKIPPED: l("ข้ามคิว", "Skipped"),
+    TRANSFERRED: l("ส่งต่อ", "Transferred"),
+    COMPLETED: l("เสร็จสิ้น", "Completed"),
+    NO_SHOW: l("ไม่มาตามเวลา", "No show"),
+    CANCELLED: l("ยกเลิก", "Cancelled"),
+  };
+  useEffect(() => {
+    document.documentElement.lang = lang.language;
+    document.title = t("portal") + " • PDH";
+  }, [lang.language, t]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setMsg("");
+  }, [step]);
+  const begin = (purpose: string) => {
+    reset({ ...initial, purpose, locale: lang.language });
+    setHn("");
+    setStep(purpose === "status" ? 2 : 1);
+  };
+  const run = async (fn: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      await fn();
+    } catch (e) {
+      setMsg(
+        e instanceof Error
+          ? e.message
+          : l("เกิดข้อผิดพลาด โปรดลองอีกครั้ง", "Please try again"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const home = () => {
+    if (step >= 2) {
+      void run(async () => {
+        await api("auth/email/clear", {});
+        window.location.replace(window.location.href.split("#")[0]);
+        window.location.reload();
+      });
+    } else {
+      setStep(0);
+      reset(initial);
+      nav("/");
+    }
+  };
+  const submit = handleSubmit((data) =>
+    run(async () => {
+      if (step === 1) {
+        setStep(2);
+        return;
+      }
+      if (step === 2 && !mock) {
+        if (
+          !z
+            .string()
+            .email()
+            .regex(/\.test$/i)
+            .safeParse(data.email).success
+        )
+          throw Error(
+            l("ใช้ที่อยู่อีเมลทดสอบลงท้ายด้วย .test", "Use an address ending in .test"),
+          );
+        setMock(
+          (
+            await api("auth/email/otp", {
+              email: data.email,
+              locale: data.locale,
+            })
+          ).mockCode,
+        );
+        return;
+      }
+      if (step === 2) {
+        await api("auth/email/verify", {
+          code: data.code,
+          reference: data.reference,
+        });
+        setMock("");
+        setStep(lookup ? 4 : 3);
+        return;
+      }
+      if (step === 3) {
+        const { purpose, kind, name, dob, document, country, guardian, email } =
+          data;
+        const res = await api("registrations", {
+          purpose,
+          kind,
+          name,
+          dob,
+          document,
+          country,
+          guardian,
+          email,
+          notice: data.notice ? "demo-v4.0" : "",
+        });
+        setValue("reference", res.reference);
+        setStep(4);
+        return;
+      }
+      await api("registrations/" + data.reference + "/additional-information", {
+        additional: data.additional,
+      });
+      await status.refetch();
+    }),
+  );
+  // A revoked link or an expired session must hide previously cached data.
+  const q = track.isError ? undefined : track.data;
+  const stale =
+    track.isError || !q?.updated || Date.now() / 1000 - q.updated > 120;
+  const progress = status.isError ? undefined : status.data?.status;
+  const faq = [
+    [
+      l("ต้องใช้เอกสารอะไรบ้าง", "Which documents do I need?"),
+      l(
+        "เตรียมบัตรประจำตัวหรือหนังสือเดินทางฉบับจริง กรณีไม่มีเอกสาร ให้ติดต่อเวชระเบียน",
+        "Bring your original ID or passport. Without documents, contact medical records.",
+      ),
+    ],
+    [
+      l("ลงทะเบียนแล้วได้คิวเลยหรือไม่", "Does registration reserve a queue?"),
+      l(
+        "การขอ HN ไม่ได้จองคิว กรุณาติดต่อจุดลงทะเบียนที่โรงพยาบาลเพื่อรับใบนำทาง",
+        "Registration does not book a queue. Collect your navigation sheet at the hospital.",
+      ),
+    ],
+    [
+      l("ติดตามคิวได้อย่างไร", "How can I follow my queue?"),
+      l(
+        "สแกน QR บนใบนำทางด้วยกล้องมือถือ เก็บใบนำทางไว้กับตัวตลอดการรับบริการ",
+        "Scan the QR on your navigation sheet with your phone camera. Keep your sheet private.",
+      ),
+    ],
+  ];
+  return (
+    <div className="cl">
+      <header>
+        <div>
+          <button className="cl-brand" onClick={home}>
+            <span>
+              <Hospital size={26} />
+            </span>
+            <b>
+              {t("hospital")}
+              <small>PDH QFLOW</small>
+            </b>
+          </button>
+          <button
+            className="cl-lang"
+            onClick={() => {
+              void lang.changeLanguage(th ? "en" : "th");
+            }}
+          >
+            <Globe2 size={18} />
+            {l("English", "ภาษาไทย")}
+          </button>
+        </div>
+      </header>
+      <main>
+        <div className="cl-demo">
+          <ShieldCheck size={16} />
+          {l("ระบบทดลอง • ใช้ข้อมูลสมมติเท่านั้น", "Demo • Use synthetic data only")}
+        </div>
+        {token ? (
+          <section className="cl-panel cl-track">
+            <p className="cl-kicker">
+              <Ticket />
+              {l("ติดตามคิวของฉัน", "My queue")}
+            </p>
+            {track.isLoading ? (
+              <p role="status">…</p>
+            ) : !q || q.expires <= Date.now() / 1000 ? (
+              <p role="alert">
+                {l(
+                  "ไม่พบคิวหรือลิงก์หมดอายุ กรุณาติดต่อเจ้าหน้าที่",
+                  "Link unavailable or expired. Please contact staff.",
+                )}
+              </p>
+            ) : (
+              <>
+                {stale && (
+                  <div role="alert">
+                    {l(
+                      "ข้อมูลอาจล่าช้า โปรดตรวจสอบกับจุดบริการ",
+                      "Updates delayed. Check with staff.",
+                    )}
+                  </div>
+                )}
+                <strong>{q.number}</strong>
+                <h1>{states[q.state] ?? q.state}</h1>
+                <p>
+                  <MapPin />
+                  {q.point} · {q.room}
+                </p>
+                <p>
+                  {q.start} – {q.end}
+                </p>
+                <div className="cl-pair">
+                  <div>
+                    {l("คิวก่อนหน้า", "Waiting ahead")}
+                    <b>{q.ahead ?? "—"}</b>
+                  </div>
+                  <div>
+                    {l("กำลังเรียก", "Now calling")}
+                    <b>{q.called || "—"}</b>
+                  </div>
+                </div>
+                <button className="cl-lang" onClick={() => track.refetch()}>
+                  <RefreshCw size={16} />
+                  {l("อัปเดต", "Updated")}{" "}
+                  {new Date(q.updated * 1000).toLocaleTimeString()}
+                </button>
+              </>
+            )}
+          </section>
+        ) : step === 0 ? (
+          <>
+            <section className="cl-hero">
+              <div>
+                <p className="cl-kicker">
+                  <Activity size={18} /> PDH • PATIENT PORTAL
+                </p>
+                <h1>{t("portal")}</h1>
+                <p>
+                  {l(
+                    "ขอเลขประจำตัวผู้ป่วย (HN) ก่อนมารับบริการ",
+                    "Request a hospital number (HN) before your visit.",
+                  )}
+                </p>
+                <button className="cl-cta" onClick={() => begin("new")}>
+                  <ClipboardPlus />
+                  {t("new")}
+                  <ArrowRight size={20} />
+                </button>
+              </div>
+              <Building />
+            </section>
+            <section className="cl-actions">
+              {(["existing", "status"] as const).map((k, i) => (
+                <button key={k} onClick={() => begin(k)}>
+                  <span>{i ? <Inbox /> : <IdCard />}</span>
+                  <b>
+                    {t(k)}
+                    <small>
+                      {i
+                        ? l("ตรวจสอบผลด้วยรหัสอ้างอิง", "Use your reference code")
+                        : l("สำหรับผู้ที่เคยมารับบริการ", "For returning patients")}
+                    </small>
+                  </b>
+                  <ChevronRight />
+                </button>
+              ))}
+            </section>
+            <p className="cl-tip">
+              <ScanLine />
+              {l(
+                "มีใบนำทางแล้ว? สแกน QR บนใบนำทางเพื่อติดตามคิว",
+                "Already have a navigation sheet? Scan its QR to track your queue.",
+              )}
+            </p>
+            <section className="cl-faq">
+              <h2>
+                <CircleHelp />
+                {t("help")}
+              </h2>
+              {faq.map(([title, desc]) => (
+                <details key={title}>
+                  <summary>{title}</summary>
+                  <p>{desc}</p>
+                </details>
+              ))}
+            </section>
+          </>
+        ) : (
+          <section className="cl-panel">
+            <button
+              type="button"
+              className="cl-back"
+              disabled={busy}
+              onClick={() => {
+                if (mock) {
+                  setMock("");
+                  setValue("code", "");
+                } else if (step === 1 || lookup || step === 4) {
+                  home();
+                } else if (step === 3) {
+                  setStep(1);
+                } else {
+                  setStep(step - 1);
+                }
+              }}
+            >
+              <ArrowLeft size={17} />
+              {t(step === 4 ? "home" : "back")}
+            </button>
+            <h1>{t(v.purpose)}</h1>
+            {!lookup && step < 4 && (
+              <ol>
+                {["id", "verify", "review"].map((label, i) => (
+                  <li
+                    key={label}
+                    aria-current={step === i + 1 ? "step" : undefined}
+                    className={step > i ? "active" : ""}
+                  >
+                    <span>{step > i + 1 ? <Check size={15} /> : i + 1}</span>
+                    {t(label)}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <form onSubmit={submit}>
+              {step === 1 && (
+                <>
+                  <label>
+                    {l("ประเภทเอกสาร", "Document type")}
+                    <select
+                      {...register("kind", {
+                        onChange: () => {
+                          setValue("document", "");
+                          setValue("country", "");
+                        },
+                      })}
+                    >
+                      {kinds.map((k, i) => (
+                        <option key={k} value={k}>
+                          {names[i]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {v.kind !== "none" && (
+                    <label>
+                      {id13
+                        ? l("เลขประจำตัว 13 หลัก", "13-digit ID")
+                        : l("เลขที่เอกสาร", "Document number")}
+                      <input
+                        {...register("document")}
+                        required
+                        maxLength={id13 ? 13 : 60}
+                        minLength={2}
+                        pattern={id13 ? "[0-9]{13}" : undefined}
+                        inputMode={id13 ? "numeric" : "text"}
+                      />
+                    </label>
+                  )}
+                  {international && (
+                    <label>
+                      {l("ประเทศที่ออกเอกสาร", "Issuing country")}
+                      <input
+                        {...register("country")}
+                        required
+                        maxLength={70}
+                        minLength={2}
+                      />
+                    </label>
+                  )}
+                  <label>
+                    {l(
+                      "ชื่อและนามสกุลตามเอกสาร",
+                      "Full name as shown on document",
+                    )}
+                    <input
+                      {...register("name")}
+                      required
+                      maxLength={150}
+                      minLength={2}
+                    />
+                  </label>
+                  <label>
+                    {l("วันเกิด (ค.ศ.)", "Date of birth")}
+                    <input
+                      type="date"
+                      {...register("dob", {
+                        onChange: () => setValue("guardian", ""),
+                      })}
+                      required
+                      max={new Date().toISOString().slice(0, 10)}
+                      min="1850-01-02"
+                    />
+                  </label>
+                  {guardian && (
+                    <label>
+                      {l("ชื่อและนามสกุลผู้ปกครอง", "Guardian’s full name")}
+                      <input
+                        required
+                        {...register("guardian")}
+                        minLength={2}
+                        maxLength={150}
+                      />
+                    </label>
+                  )}
+                  <label className="cl-notice">
+                    <input type="checkbox" required {...register("notice")} />
+                    {l(
+                      "รับทราบว่าใช้ข้อมูลเพื่อให้เวชระเบียนตรวจสอบตัวตนและแจ้งผลคำขอ HN เท่านั้น (ประกาศทดสอบ v4.0)",
+                      "I understand these details are for identity review and HN notification (demo notice v4.0).",
+                    )}
+                  </label>
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  {!mock ? (
+                    <>
+                      {lookup && (
+                        <label>
+                          {l("รหัสอ้างอิงคำขอ", "Request reference")}
+                          <input
+                            required
+                            {...register("reference")}
+                            pattern="[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}"
+                            maxLength={36}
+                          />
+                        </label>
+                      )}
+                      <label>
+                        {l("อีเมลทดสอบ", "Test email")}
+                        <input
+                          type="email"
+                          placeholder="patient@example.test"
+                          required
+                          {...register("email")}
+                        />
+                      </label>
+                      <label>
+                        {l("ภาษาสำหรับแจ้งผล", "Notification language")}
+                        <select {...register("locale")}>
+                          {[
+                            "ไทย",
+                            "English",
+                            "မြန်မာ",
+                            "ខ្មែរ",
+                            "ລາວ",
+                            "中文",
+                          ].map((label, i) => (
+                            <option
+                              key={label}
+                              value={["th", "en", "my", "km", "lo", "zh"][i]}
+                            >
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <div className="cl-tip">
+                        {l(
+                          "รหัสจำลอง • ไม่ส่งอีเมลจริง",
+                          "Mock code • No email sent",
+                        )}{" "}
+                        <b>{mock}</b>
+                      </div>
+                      <label>
+                        {l(
+                          "รหัส OTP 6 หลัก • ใช้ได้ 5 นาที",
+                          "6-digit OTP • Valid for 5 minutes",
+                        )}
+                        <input
+                          required
+                          inputMode="numeric"
+                          pattern="[0-9]{6}"
+                          maxLength={6}
+                          autoComplete="one-time-code"
+                          {...register("code")}
+                        />
+                      </label>
+                    </>
+                  )}
+                  <p>
+                    {l(
+                      "OTP ใช้ยืนยันอีเมลเท่านั้น เจ้าหน้าที่จะตรวจสอบตัวตนแยกต่างหาก",
+                      "OTP only verifies email. Staff will check your identity separately.",
+                    )}
+                  </p>
+                </>
+              )}
+              {step === 3 && (
+                <dl>
+                  {[
+                    v.name,
+                    v.dob,
+                    names[kinds.indexOf(v.kind)],
+                    v.document,
+                    v.country,
+                    v.guardian,
+                    v.email,
+                  ].map(
+                    (value, i) =>
+                      value && (
+                        <div key={i}>
+                          <dt>
+                            {
+                              [
+                                l("ชื่อ", "Name"),
+                                l("วันเกิด", "Birth date"),
+                                l("เอกสาร", "Document"),
+                                l("เลขที่", "Number"),
+                                l("ประเทศ", "Country"),
+                                l("ผู้ปกครอง", "Guardian"),
+                                l("อีเมล", "Email"),
+                              ][i]
+                            }
+                          </dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ),
+                  )}
+                </dl>
+              )}
+              {step === 4 && (
+                <>
+                  <h2 role="status">
+                    {status.isError
+                      ? l("กรุณายืนยันอีเมลอีกครั้ง", "Please verify your email again")
+                      : states[progress] || "…"}
+                  </h2>
+                  <p>
+                    {l(
+                      "เก็บรหัสอ้างอิงนี้ไว้เป็นความลับเพื่อใช้ติดตามคำขอ",
+                      "Save this reference privately to track your request.",
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    className="cl-ref"
+                    onClick={() =>
+                      run(async () => {
+                        await navigator.clipboard.writeText(v.reference);
+                        toast.success(l("คัดลอกแล้ว", "Copied"));
+                      })
+                    }
+                  >
+                    {v.reference}
+                    <Copy size={17} />
+                  </button>
+                  {progress === "more" && (
+                    <label>
+                      {l(
+                        "ข้อมูลเพิ่มเติมตามที่เจ้าหน้าที่ขอ",
+                        "Additional information requested by staff",
+                      )}
+                      <textarea
+                        required
+                        {...register("additional")}
+                        maxLength={500}
+                      />
+                    </label>
+                  )}
+                  {progress === "approved" &&
+                    (hn ? (
+                      <div className="cl-hn">
+                        {t("card")}
+                        <b>HN {hn}</b>
+                        {t("hospital")}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="cl-cta"
+                        onClick={() =>
+                          run(async () => setHn((await api("patient/card")).hn))
+                        }
+                      >
+                        <IdCard />
+                        {t("card")}
+                      </button>
+                    ))}
+                  <button
+                    type="button"
+                    className="cl-lang"
+                    onClick={() => status.refetch()}
+                  >
+                    <RefreshCw size={16} />
+                    {l("ตรวจสอบอีกครั้ง", "Refresh")}
+                  </button>
+                </>
+              )}
+              {msg && <div role="alert">{msg}</div>}
+              {(step < 4 || progress === "more") && (
+                <button className="cl-cta" disabled={busy}>
+                  {busy
+                    ? "…"
+                    : step === 2 && !mock
+                      ? l("ขอรหัส OTP", "Get OTP")
+                      : step >= 3
+                        ? t("request")
+                        : t("next")}
+                  <ArrowRight size={18} />
+                </button>
+              )}
+            </form>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

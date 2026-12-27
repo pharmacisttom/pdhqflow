@@ -1,0 +1,82 @@
+# PDH QFlow v5.1 • ความคืบหน้า (27 ธ.ค. 2569) — เตรียมขึ้น VPS + HN ออนไลน์
+
+- **cloud พร้อมขึ้น internet**: `CLOUD_PUBLIC_ENABLED=true` ปลดล็อก route (เดิม 503), production guard (https/debug off/MySQL/key≥32), `/api/v1/health`, sync exchange ใช้ HMAC ได้จริง
+- **OTP ทางอีเมลจริง**: `CLOUD_OTP_MOCK=false` → ส่งรหัสผ่าน SMTP (`EMAIL_LIVE_SEND_ENABLED=true`) ไม่คืนรหัสใน API · frontend มีสถานะ “ส่งรหัสไปอีเมลแล้ว”
+- **intranet → VPS API**: `Bus::sync` ใช้ HTTPS+HMAC (`SYNC_SHARED_KEY`), `CLOUD_API_URL`, `flow:sync` นอก testing, scheduler ทุกนาทีเมื่อ `CLOUD_SYNC_ENABLED=true`; QR ชี้ cloud `#/journey/{token}` เมื่อตั้ง `CLOUD_API_URL`
+- **คำขอ HN ออนไลน์ (live)**: หน้า “คำขอ HN ออนไลน์” + `GET/POST api/v1/records` (admin) · ค้น 251 candidates · review / more / approve(HN) / reject · กันเอกสารซ้ำ · ผลกลับ cloud รอบถัดไป
+- **E2E local bridge ผ่าน**: cloud submit (mock OTP) → flow:sync → reviews pending → อนุมัติ E2E-HN-0001 → flow:sync → cloud approved · journey page แสดงคิว HIS 7·SC · ล้างข้อมูลทดสอบแล้ว
+- **ไฟล์ขึ้น VPS**: `cloud/deploy/target.env.example`, `intranet/deploy/target.env.example`, `cloud/deploy/nginx-pdhqflow.conf`, [VPS_DEPLOYMENT_TH.md](VPS_DEPLOYMENT_TH.md)
+- Tests: intranet **44 / 773** · cloud **13 / 95** · ยังไม่ deploy จริง (ไม่มี SSH credential / DNS ยังไม่มี) · ยังไม่เปิด 254 · HN ใหม่ออกที่ HIMPRO ก่อนแล้วนำ HN มากรอกอนุมัติ
+
+---
+
+# PDH QFlow v5.0 • ความคืบหน้า (27 ธ.ค. 2569)
+
+- ทำตาม `workflow_plan.md`: จองคิวตาม Slot ล่วงหน้า → ตรวจ `pt.pt`/`pt.ptclass` → QR ใบนำทาง → รับเข้าคิว (ตรวจ 251 ซ้ำ → เขียน `opd.opd` + `opd.oqueue` 254 ผ่าน `OpdVisitWriter`/`HimproWriteGateway` แบบ idempotent เมื่อ gate/ค่าตั้งค่าครบ; ไม่งั้นโหมดแมนนวล) → `WAITING`
+- เพิ่มหน้า “จองคิวล่วงหน้า” แบบเลือกวัน/รอบเวลา/สิทธิ์, หน้า “รับเข้าคิว · สแกน QR”, หน้าศูนย์ซิงก์แสดง readiness/ambiguous reconcile, mapping HIS ในจุดบริการ
+- ใช้ตราโรงพยาบาลปลวกแดงทั้งระบบ (login, sidebar, TV, ใบนำทาง A5, favicon/PWA, cloud)
+- **ต่อระบบจริง**: สลับ `intranet/.env` กลับเป็น 240 (`mysql qflow`, `QFLOW_INTRANET_ENABLED=true`, `HIMPRO_READ_ENABLED=true`) + รัน 2 migrations บน 240 · อ่าน 251 `pt.pt`/`pt.ptclass` จริง (แปลง TIS-620→UTF-8, SX1/SX2→1/2, zero date→null) · พิสูจน์ HN จริงได้ข้อมูลจริง
+- **ผู้ป่วยเช็คคิวจริงด้วย QR**: หน้า public `GET /track/{token}` (ไม่ต้องล็อกอิน ไม่มีชื่อ/HN, อัปเดตทุก 10 วิ) + `GET api/v1/track/{token}` · QR ในใบนำทางชี้ `{QFLOW_TRACK_URL|APP_URL}/track/{token}` · revoke/หมดอายุ 404
+- **เปิดรอบเวลาหลายวันล่วงหน้า**: `POST api/v1/slots/bulk` + ฟอร์มในหน้าจัดการช่วงเวลา (เลือกวันในสัปดาห์/ช่วงวัน/เวลา/ความจุ, ข้ามรอบซ้อน) · **ตั้งค่าเริ่มต้นบน 240 แล้ว**: จุดบริการ `REG` “ลงทะเบียน” (ห้องบัตร ตึก OPD1, roomcode CARD1) + 315 รอบเวลา (จ–ศ 08:00–12:00/13:00–16:00 รอบละ 10 คิว, 28 ธ.ค. 2569 – 26 ก.พ. 2570, 45 วัน)
+- ทดสอบ: intranet **40 tests / 741 assertions** · cloud 12 tests / 89 assertions · Playwright lab workflow + `verify_real_read.mjs` (โหมดจริง) ผ่าน · ภาพ `evidence-v5/`
+- รายละเอียด/ค่าตั้งค่า/รายการที่ยังต้องยืนยันก่อนเปิด 254 จริง: [BOOKING_WORKFLOW.md](BOOKING_WORKFLOW.md)
+- ข้อจำกัด: อ่าน 251 จริงทดสอบแล้ว แต่ **ยังไม่ทดสอบเขียน 254 จริง** (gate ปิด/โหมดแมนนวล) · `opd.opd2` ยังไม่เขียน · ต้องยืนยัน allocator frequency/queue และรหัส HIMPRO ก่อน · cloud/VPS ยังไม่เปิด
+- โปรไฟล์ lab (SQLite) สำรองไว้ที่ `intranet/.env.lab.backup`
+
+---
+
+# PDH QFlow v4.0 • สถานะการพัฒนาในเครื่อง (ประวัติ)
+
+**สถานะล่าสุด** ยกเลิกข้อมูลจำลองในหน้าบริการแล้ว ดู REAL_DATA.md ในโฟลเดอร์ docs คำแนะนำการสาธิตเดิมด้านล่างใช้สำหรับประวัติการพัฒนาเท่านั้น
+
+เปิด [เจ้าหน้าที่](http://localhost/pdhqflow/) และ [ผู้ป่วย](http://localhost/pdhqflow/cloud/public/) หลังเปิด XAMPP Apache ใช้บัญชีเจ้าหน้าที่ถาวร ไม่ต้องใช้ OTP ใน Intranet อ่าน HIMPRO_REGISTRATION_TH.md ใน docs [คู่มือ](ADMIN_MANUAL_TH.md)
+
+## สิ่งที่ส่งมอบ
+- แอปแยกสองชุดใน cloud และ intranet แต่ละชุดมี Laravel 12, frontend React 18 TypeScript, public/ui, database/migrations, app/Services, routes, tests และ deploy แยกกัน เริ่ม Git main ทั้งคู่ ยังไม่ commit และไม่มีการ push
+- โฟลเดอร์เดิมว่าง ไม่มีการแก้ pdhtime หรือ pharnote ประยุกต์แนวทางแยกฐานและเก็บไฟล์ frontend ในเครื่อง สร้างต้นแบบแยกใน prototype ใช้ integrate.ps1 รวมหน้าจอ
+- contracts เป็นสัญญาร่าง 4.0 ตรวจสอบรายการ API ที่ evidence/cloud-api.txt และ evidence/intranet-api.txt
+- เป้าหมาย Intranet กำหนด DB_DATABASE=qflow ใน intranet/deploy/target.env.example สำหรับ 192.168.111.240 สภาพแวดล้อมที่กำลังรันใช้ SQLite สองไฟล์ ไม่มีการสร้างตารางหรือทดสอบการเชื่อมต่อบน 240
+- ไม่มีข้อมูลจริง การส่งอีเมล การเชื่อม HIS หรือ VPS โปรดใช้ข้อมูลสมมติเท่านั้น
+
+## ผลทดสอบ
+|คำสั่ง|ผลและหลักฐาน|
+|---|---|
+|php vendor/bin/phpunit ใน intranet|17 tests, 330 assertions รวมแย่งคิวสุดท้ายสอง process บน SQLite ดู evidence/intranet-auth-tests.txt|
+|php vendor/bin/phpunit ใน cloud|11 tests, 79 assertions รวม OTP, การจำกัดผู้เข้าถึง, replay และ snapshot ผิดลำดับ ดู evidence/cloud-tests.txt|
+|npm run build สอง frontend และ npm test ใน prototype|TypeScript และ Vite ผ่าน มีคำเตือนขนาด ECharts และ comment ใน dependency, Vitest 1 test|
+|node prototype/smoke.mjs|Chrome ผ่าน XAMPP รับคำขอ ส่งผลอนุมัติ แสดงคิวและใบนำทาง ตรวจภาพหลายขนาดและตัวอย่าง QR ดู evidence/playwright.txt และ PNG|
+|php deploy/recovery.php ในสองแอป|สร้างสำเนา SQLite ตรวจ SHA-256, integrity, foreign keys และจำนวนแถวสำคัญในสำเนาแยก|
+|mysql-check.ps1|Laravel migration ใน MariaDB 10.4.32 แยกพอร์ต 43841 ทั้งหมด InnoDB 23 และ 17 ตาราง ไม่ได้ทดสอบบน 240|
+
+PDF ทดสอบออกจาก Chromium 420 × 594.95996 pt หนึ่งหน้า ปรับ MediaBox ตัวอย่างเป็น 148 × 210 มม. ด้วย pdf-lib ยังไม่ทดสอบเครื่องพิมพ์จริง การอ่าน QR บนกระดาษ หรือทุกกรณีชื่อยาว ภาพตัวอย่างใช้ข้อมูลสังเคราะห์เท่านั้น
+
+## งานที่เหลือ
+- RC01–03 ตรวจเวอร์ชัน VPS และ 240 เมื่อได้รับอนุมัติ ทบทวนสัญญาและเพิ่ม schema เฉพาะ event, ทดสอบข้ามรุ่น ยืนยันแพ็กเกจและ accessibility
+- RC04–05 เพิ่มการพิสูจน์ตัวจริง การเปลี่ยนเอกสารหลายฉบับ ภาษาที่เหลือ และการตรวจคำแปลโดยบุคลากร
+- RC06–10 ทดสอบโหลดบน MariaDB, ทบทวน triage, รองรับขั้นตอนขนาน, แยกบัญชีอุปกรณ์ทีวี, ทดสอบพิมพ์ สแกน และสถานะ QR เมื่อออฟไลน์
+- RC11–14 เพิ่มระบบส่งเมลและ worker จริงหลังอนุมัติ, mTLS, reconciliation, heartbeat, dashboard ผู้ดูแล Cloud และรายงานรวม ทดสอบกู้คืนครบระบบ
+- RC15 ทดสอบเพิ่มให้ครบ 68 สถานการณ์ รวม MFA, PDPA, สิทธิ์, backup, offline, การเข้าถึง และทบทวนความปลอดภัยอิสระ
+- RC16–19 ตรวจพจนานุกรมแล้ว รอคำอนุมัติแยกสำหรับ 251 จากนั้นตรวจ workflow 254 โดยอิสระ เตรียม pilot และขออนุมัติ production ห้ามปลดล็อกด้วยการแก้ flag อย่างเดียว
+
+## Release gates
+- CLOUD_APPLICATION_READINESS = IN_PROGRESS
+- INTRANET_APPLICATION_READINESS = IN_PROGRESS
+- SHARED_CONTRACT_READINESS = IN_PROGRESS
+- HN_REGISTRATION_READINESS = IN_PROGRESS
+- PATIENT_MATCHING_READINESS = IN_PROGRESS
+- SLOT_ENGINE_READINESS = IN_PROGRESS
+- QUEUE_ENGINE_READINESS = IN_PROGRESS
+- A5_PRINT_READINESS = IN_PROGRESS
+- QR_TRACKING_READINESS = IN_PROGRESS
+- SYNC_ENGINE_READINESS = IN_PROGRESS
+- SECURITY_READINESS = IN_PROGRESS
+- HIMPRO_READ_READINESS = BLOCKED
+- HIMPRO_HN_WRITE_READINESS = BLOCKED
+- HIMPRO_VISIT_WRITE_READINESS = BLOCKED
+- HIMPRO_QUEUE_WRITE_READINESS = BLOCKED
+- VPS_DEPLOYMENT_READINESS = BLOCKED
+- XAMPP_DEPLOYMENT_READINESS = IN_PROGRESS
+- PRODUCTION_RELEASE_READINESS = NO_GO
+
+## SQL สำหรับตรวจสอบ
+ไฟล์ใน deploy ของแต่ละแอปมาจากฐานทดลองว่างหลัง migration ประกอบด้วยโครงสร้างและข้อมูลตั้งต้นของ migration และแถวคุมลำดับการเขียนกรณี Intranet เท่านั้น ไม่มี DROP TABLE ทดสอบนำกลับด้วย mysql --batch ในฐานทดลองแยกครบ 7 migration ฝั่ง Intranet และ 5 migration ฝั่ง Cloud ดู evidence/mariadb-auth.txt ห้ามนำทั้งสองไฟล์ไปรวมกัน หรือ import บน 240 ก่อนการอนุมัติและตรวจฐานเป้าหมาย

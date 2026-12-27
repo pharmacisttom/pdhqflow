@@ -1,0 +1,4 @@
+Require local
+Options -Indexes
+RewriteEngine On
+RewriteRule !^public(/|$) - [F,NC]

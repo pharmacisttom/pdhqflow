@@ -1,0 +1,38 @@
+Creating my.ini file
+Creation of the database was successful
+
+   INFO  Preparing database.  
+
+  Creating migration table .............................................................................. 12.08ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table .................................................................. 40.40ms DONE
+  0001_01_01_000001_create_cache_table .................................................................. 27.13ms DONE
+  0001_01_01_000002_create_jobs_table ................................................................... 32.56ms DONE
+  2026_01_01_000001_bridge .............................................................................. 85.40ms DONE
+  2026_01_01_010000_create_queue_tables ................................................................ 212.38ms DONE
+  2026_12_25_000001_staff_and_arrivals ................................................................. 108.68ms DONE
+  2026_12_25_000002_password_only ........................................................................ 4.53ms DONE
+
+restored	migration_count
+qflow_intranet_test_restore	7
+table_schema	engine	count(*)
+qflow_intranet_test	InnoDB	23
+
+   INFO  Preparing database.  
+
+  Creating migration table .............................................................................. 12.25ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table .................................................................. 39.95ms DONE
+  0001_01_01_000001_create_cache_table .................................................................. 24.81ms DONE
+  0001_01_01_000002_create_jobs_table ................................................................... 33.67ms DONE
+  2026_01_01_000001_bridge .............................................................................. 48.94ms DONE
+  2026_01_05_000001_create_registration_tables .......................................................... 85.45ms DONE
+
+restored	migration_count
+qflow_cloud_test_restore	5
+table_schema	engine	count(*)
+qflow_cloud_test	InnoDB	17

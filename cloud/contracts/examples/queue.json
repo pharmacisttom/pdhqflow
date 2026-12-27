@@ -1,0 +1,24 @@
+{
+  "id": "c99c1e77-2e78-4992-96d3-ba421b99e316",
+  "key": "c99c1e77-2e78-4992-96d3-ba421b99e316",
+  "aggregate": "8259835b-9a09-423e-b676-8626d3356717",
+  "correlation": "8259835b-9a09-423e-b676-8626d3356717",
+  "schema": "4.0",
+  "type": "QUEUE_CALLED",
+  "source": "intranet",
+  "version": 2,
+  "time": 1800000000,
+  "payload": {
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "number": "REG-001",
+    "state": "CALLED",
+    "expires": 1800001800,
+    "revoked": false,
+    "point": "REG",
+    "room": "A",
+    "start": "09:00",
+    "end": "10:00",
+    "called": "REG-001",
+    "ahead": null
+  }
+}

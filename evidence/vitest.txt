@@ -1,0 +1,14 @@
+
+> prototype@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 D:/xampp/htdocs/pdhqflow/prototype
+
+ ✓ capacity.test.ts (1 test) 27ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  17:02:52
+   Duration  2.93s (transform 374ms, setup 0ms, collect 124ms, tests 27ms, environment 0ms, prepare 1.57s)
+

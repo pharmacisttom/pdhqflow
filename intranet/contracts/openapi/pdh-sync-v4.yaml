@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info: { title: PDHQFlow local bridge, version: '4.0' }
+paths:
+  /api/v1/sync/exchange:
+    post:
+      parameters:
+        - { in: header, name: X-Signature, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Batch' }
+      responses:
+        '200':
+          description: Signed receipt and leased events
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Batch' }
+        '403': { description: Invalid signature or expired request }
+        '409': { description: Replay }
+components:
+  schemas:
+    Batch:
+      type: object
+      required: [time, nonce, ack, events]
+      properties:
+        time: { type: integer }
+        nonce: { type: string }
+        ack: { type: array, items: { type: string } }
+        events: { type: array, items: { $ref: '../json-schema/event.json' } }

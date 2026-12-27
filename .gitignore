@@ -1,0 +1,39 @@
+# --- secrets / environment files ---
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+auth.json
+.credentials.yaml
+
+# --- dependencies / generated builds ---
+node_modules/
+**/node_modules/
+vendor/
+**/vendor/
+**/dist/
+intranet/public/ui/
+cloud/public/ui/
+prototype/node_modules/
+prototype/dist/
+
+# --- local runtime data ---
+*.log
+*.pid
+.phpunit.result.cache
+**/.phpunit.result.cache
+**/bootstrap/cache/*.php
+**/storage/framework/
+**/storage/logs/
+**/database/*.sqlite
+**/database/*.sqlite-*
+**/public/storage
+**/public/hot
+
+# --- editors / OS ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

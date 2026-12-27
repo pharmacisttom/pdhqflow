@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "type",
+    "aggregate",
+    "version",
+    "key",
+    "correlation",
+    "time",
+    "source",
+    "payload"
+  ],
+  "properties": {
+    "schema": {
+      "const": "4.0"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "enum": [
+        "HN_REGISTRATION_REQUEST",
+        "HN_REGISTRATION_RESULT",
+        "HN_REGISTRATION_STATUS",
+        "QUEUE_SNAPSHOT_UPDATED",
+        "QR_TOKEN_REVOKED",
+        "SERVICE_POINT_UPDATED",
+        "SERVICE_SLOT_UPDATED",
+        "QUEUE_TICKET_ISSUED",
+        "QUEUE_STATUS_UPDATED",
+        "QUEUE_CALLED",
+        "QUEUE_SKIPPED",
+        "QUEUE_TRANSFERRED",
+        "QUEUE_COMPLETED",
+        "QUEUE_CANCELLED",
+        "JOURNEY_UPDATED",
+        "JOURNEY_COMPLETED",
+        "HEARTBEAT"
+      ]
+    },
+    "aggregate": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "key": {
+      "type": "string"
+    },
+    "correlation": {
+      "type": "string"
+    },
+    "time": {
+      "type": "integer"
+    },
+    "source": {
+      "enum": [
+        "cloud",
+        "intranet"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

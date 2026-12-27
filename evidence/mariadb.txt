@@ -1,0 +1,36 @@
+Creating my.ini file
+Creation of the database was successful
+
+   INFO  Preparing database.  
+
+  Creating migration table .............................................................................. 17.02ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table .................................................................. 60.18ms DONE
+  0001_01_01_000001_create_cache_table .................................................................. 37.33ms DONE
+  0001_01_01_000002_create_jobs_table ................................................................... 51.10ms DONE
+  2026_01_01_000001_bridge ............................................................................. 105.99ms DONE
+  2026_01_01_010000_create_queue_tables ................................................................ 262.40ms DONE
+
+restored	migration_count
+qflow_intranet_test_restore	5
+table_schema	engine	count(*)
+qflow_intranet_test	InnoDB	20
+
+   INFO  Preparing database.  
+
+  Creating migration table .............................................................................. 20.14ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table .................................................................. 61.63ms DONE
+  0001_01_01_000001_create_cache_table .................................................................. 51.86ms DONE
+  0001_01_01_000002_create_jobs_table ................................................................... 49.00ms DONE
+  2026_01_01_000001_bridge .............................................................................. 68.03ms DONE
+  2026_01_05_000001_create_registration_tables ......................................................... 143.24ms DONE
+
+restored	migration_count
+qflow_cloud_test_restore	5
+table_schema	engine	count(*)
+qflow_cloud_test	InnoDB	17

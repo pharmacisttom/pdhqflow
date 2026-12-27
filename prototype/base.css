@@ -1,0 +1,5 @@
+@tailwind components;
+@tailwind utilities;
+body,button,input,select,textarea{font-family:"Noto Sans Thai",sans-serif}
+:focus-visible{outline:3px solid #0284c7;outline-offset:3px}
+@media print{[data-sonner-toaster]{display:none!important}}
