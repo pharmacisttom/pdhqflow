@@ -134,11 +134,19 @@ final class HimproPatientReader
             return ['matches' => [], 'ambiguous' => false];
         }
 
-        $col = in_array($kind, ['thai', 'nonthai', 'pink'], true) ? 'cardid' : 'passport';
-        $stmt = $this->replica->prepare(
-            "SELECT hn, pttitle, ptfname, ptlname, ptdob FROM pt{$this->sep}pt WHERE {$col} = ? AND ptdob = ? LIMIT 5"
-        );
-        $stmt->execute([$doc, $dob]);
+        // HIMPRO stores cardid with dashes (1-2345-67890-12-3); the cloud form uses
+        // plain digits. Compare without separators so both forms find the patient.
+        if (in_array($kind, ['thai', 'nonthai', 'pink'], true)) {
+            $stmt = $this->replica->prepare(
+                "SELECT hn, pttitle, ptfname, ptlname, ptdob FROM pt{$this->sep}pt WHERE REPLACE(cardid, '-', '') = ? AND ptdob = ? LIMIT 5"
+            );
+            $stmt->execute([preg_replace('/\D+/', '', $doc) ?: $doc, $dob]);
+        } else {
+            $stmt = $this->replica->prepare(
+                "SELECT hn, pttitle, ptfname, ptlname, ptdob FROM pt{$this->sep}pt WHERE passport = ? AND ptdob = ? LIMIT 5"
+            );
+            $stmt->execute([$doc, $dob]);
+        }
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $matches = array_map(fn ($r) => [

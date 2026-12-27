@@ -53,4 +53,11 @@ serves `SyntheticPatients` (HN `TEST-001` … `TEST-005`). The lab account is `l
 
 E2E: cloud submit (mock OTP) → `flow:sync` → reviews pending → approve → `flow:sync` → cloud `approved` (result_version 2) · journey projection ผ่าน `Bus::consume` แบบ synthetic · ล้างข้อมูลทดสอบออกจากฐานแล้ว และคืน `.env` เป็นโหมดจริง/cloud ปิด public ตามเดิม
 
-`intranet-tests.txt` = `OK (44 tests, 773 assertions)` · `cloud-tests.txt` = `OK (13 tests, 95 assertions)`
+**ส่วนที่ 5 — v5.2 เปิด HN ใหม่ใน HIMPRO 254 (`pt.pt`) — dry-run เท่านั้น (transaction + rollback):**
+
+`hn-254-dryrun.txt` — รันโค้ดจริง `HimHnRegistrar` กับ 254 ด้วยข้อมูลสมมติ `นาย ทดสอบ ระบบเอชเอ็น` แล้ว rollback:
+- ได้ HN ถัดไป `0598726` จาก `hosdata.docno` (code HN, year 2026, no=598725, width 7)
+- `pttitle=นาย`, `ptfname=ทดสอบ`, `ptlname=ระบบเอชเอ็น` (ภาษาไทยครบหลัง `SET NAMES utf8mb4`), `ptsex=SX1`, `pcucode=10832`, `typeHn=HNTY1`
+- หลัง rollback: `docno.no=598725`, `pt_count=591372`, `max_hn=0598725` เหมือนก่อนรัน (unchanged=YES) — **ไม่มีข้อมูล HN ทดสอบค้างในฐานจริง**
+
+`intranet-tests.txt` = `OK (49 tests, 813 assertions)` · `cloud-tests.txt` = `OK (13 tests, 95 assertions)`

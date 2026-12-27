@@ -102,6 +102,7 @@ final class HimproWritePolicy
 
         return [
             'write_enabled' => $this->writeEnabled(),
+            'hn_write_enabled' => HimHnRegistrar::enabled(),
             'missing' => $this->missingGlobal(),
             'allocator' => $this->allocator() ?: null,
             'points' => $points->map(fn ($p) => [

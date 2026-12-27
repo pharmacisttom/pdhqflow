@@ -61,7 +61,14 @@ class HimRegistrationReview
     /** @return array the reviewer's decision {status, version} */
     public function decide(string $id, array $data): array
     {
-        return DB::transaction(function () use ($id, $data) {
+        // Open HN must run OUTSIDE the review transaction: the write log then survives
+        // an ambiguity/rollback, and a retry replays the same idempotent HN allocation.
+        $issuedHn = null;
+        if (($data['status'] ?? '') === 'approved' && ! empty($data['open_hn'])) {
+            $issuedHn = $this->issueHn($id, $data);
+        }
+
+        return DB::transaction(function () use ($id, $data, $issuedHn) {
             $row = DB::table('reviews')->where('id', $id)->lockForUpdate()->first();
             abort_unless($row, 404);
             abort_unless(in_array($row->status, ['pending', 'review'], true), 409, 'คำขอนี้ถูกดำเนินการไปแล้ว');
@@ -75,17 +82,25 @@ class HimRegistrationReview
 
             if ($status === 'approved') {
                 abort_unless(! empty($data['verified']), 422, 'ต้องยืนยันตัวตนก่อน');
-                $hn = trim((string) ($data['hn'] ?? ''));
-                abort_unless(preg_match('/^[A-Za-z0-9-]{1,32}$/', $hn) === 1, 422, 'กรุณาระบุ HN ให้ถูกต้อง');
                 $found = $this->candidates($profile)['matches'] ?? [];
                 $candidateHns = array_map(fn ($m) => is_array($m) ? ($m['hn'] ?? '') : (string) $m, $found);
-                if ($candidateHns !== []) {
-                    abort_unless(in_array($hn, $candidateHns, true), 422, 'HN ไม่ตรงกับผู้สมัครที่ค้นพบใน HIMPRO 251');
-                } elseif (($profile['kind'] ?? '') === 'none') {
-                    abort(409, 'ไม่มีเอกสารยืนยันตัวตน ต้องให้เวชระเบียนตรวจสอบก่อนออก HN');
-                }
                 $identity = $this->identityKey($profile);
                 abort_if(DB::table('reviews')->where('identity', $identity)->where('id', '<>', $id)->exists(), 409, 'เอกสารนี้เคยได้รับอนุมัติไปแล้ว');
+
+                if (! empty($data['open_hn'])) {
+                    abort_if($candidateHns !== [], 409, 'พบผู้สมัครใน HIMPRO 251 แล้ว กรุณาใช้ HN เดิม: '.implode(', ', $candidateHns));
+                    abort_if(trim((string) ($data['reason'] ?? '')) === '', 422, 'กรุณาระบุเหตุผลการเปิด HN');
+                    $hn = (string) $issuedHn;
+                    abort_unless(preg_match('/^[A-Za-z0-9-]{1,32}$/', $hn) === 1, 503, 'HIMPRO ไม่ได้คืน HN');
+                } else {
+                    $hn = trim((string) ($data['hn'] ?? ''));
+                    abort_unless(preg_match('/^[A-Za-z0-9-]{1,32}$/', $hn) === 1, 422, 'กรุณาระบุ HN ให้ถูกต้อง');
+                    if ($candidateHns !== []) {
+                        abort_unless(in_array($hn, $candidateHns, true), 422, 'HN ไม่ตรงกับผู้สมัครที่ค้นพบใน HIMPRO 251');
+                    } elseif (($profile['kind'] ?? '') === 'none') {
+                        abort(409, 'ไม่มีเอกสารยืนยันตัวตน ต้องยืนยันตัวตนก่อนออก HN');
+                    }
+                }
                 $update += ['hn' => Crypt::encryptString($hn), 'identity' => $identity];
                 $result['hn'] = $hn;
             }
@@ -102,6 +117,37 @@ class HimRegistrationReview
 
             return ['status' => $status, 'version' => $version];
         });
+    }
+
+    /**
+     * Validate a new-HN approval, then open the HN through the idempotent write gateway.
+     * The himpro_write_log row is committed outside the review transaction.
+     */
+    private function issueHn(string $id, array $data): string
+    {
+        $row = DB::table('reviews')->where('id', $id)->first();
+        abort_unless($row, 404);
+        abort_unless(in_array($row->status, ['pending', 'review'], true), 409, 'คำขอนี้ถูกดำเนินการไปแล้ว');
+        abort_unless((int) $row->version === (int) $data['version'], 409, 'ข้อมูลเปลี่ยนแปลง กรุณาโหลดใหม่');
+        abort_unless(! empty($data['verified']), 422, 'ต้องยืนยันตัวตนก่อน');
+        $profile = $this->profile($row);
+        $found = $this->candidates($profile)['matches'] ?? [];
+        $candidateHns = array_map(fn ($m) => is_array($m) ? ($m['hn'] ?? '') : (string) $m, $found);
+        abort_if($candidateHns !== [], 409, 'พบผู้สมัครใน HIMPRO 251 แล้ว กรุณาใช้ HN เดิม: '.implode(', ', $candidateHns));
+        abort_if(trim((string) ($data['reason'] ?? '')) === '', 422, 'กรุณาระบุเหตุผลการเปิด HN');
+        $identity = $this->identityKey($profile);
+        abort_if(DB::table('reviews')->where('identity', $identity)->where('id', '<>', $id)->exists(), 409, 'เอกสารนี้เคยได้รับอนุมัติไปแล้ว');
+
+        $write = app(HimproWriteGateway::class)->execute(
+            'hn_register', $id, hash('sha256', 'hn_register|'.$id.'|'.$data['version']), ['profile' => $profile],
+            fn () => app(HimHnRegistrar::class)->open($profile)
+        );
+        abort_unless($write['status'] === 'confirmed', 409,
+            'ยังยืนยันการเปิด HN ใน HIMPRO ไม่ได้: '.($write['error'] ?? $write['status']).' — ตรวจสอบใน HIMPRO แล้วโหลดใหม่อีกครั้ง');
+        $hn = (string) ($write['target_ref'] ?? '');
+        abort_unless(preg_match('/^[A-Za-z0-9-]{1,32}$/', $hn) === 1, 503, 'HIMPRO ไม่ได้คืน HN');
+
+        return $hn;
     }
 
     private function profile(object $row): array

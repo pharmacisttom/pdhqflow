@@ -11,16 +11,16 @@
 |รหัส `oqueue.status`, `regperiod`, `oldnew`, `comein`, `typevisit`|ตั้ง `HIMPRO_CODE_*`; ว่าง = โหมดแมนนวล|
 |`opd.opd2`|ยังไม่เขียน (`himpro.write.opd2=false`) — รอคำตอบ|
 |roomcode/clinic/sendScrRoom|กรอกผ่านหน้าจัดการจุดบริการ (`service_points.roomcode/clinic/send_scr_room`)|
-|บัญชี MySQL 254|ต้องมีสิทธิ์ INSERT เฉพาะ `opd.opd` (+`opd2` ถ้าตกลง) และ `opd.oqueue`; `Hospital::mainPdo()` ใช้ `HIS_MAIN_*`|
+|บัญชี MySQL 254|ต้องมีสิทธิ์ INSERT เฉพาะ `opd.opd` (+`opd2` ถ้าตกลง) และ `opd.oqueue`; `Hospital::mainPdo()` ใช้ `HIS_MAIN_*` · **v5.2** HN writer (`Hospital::patientWriterPdo()`) ใช้ `HIS_MAIN_*` หรือสำหรับโปรไฟล์ pdhtime ใช้ `HIS_APPOINTMENT_DB_*` (fallback)|
 |คอลัมน์ NOT NULL อื่น|เช่น `encrypted, sendamp, sendpro, secret, scrqueue, lab, …` ตั้งใน `HIMPRO_WRITE_DEFAULTS` (JSON) — ไม่มี = ไม่เขียน|
 |ตัวอย่างโค้ดเขียน 254 (pharmnote)|ยังไม่ตรวจ|
 
 ## หลักความปลอดภัยที่บังคับในโค้ด
-- เขียนได้ต่อเมื่อ `flow.live` + `HIMPRO_WRITE_ENABLED` + `HIMPRO_VISIT_WRITE_ENABLED` + `HIMPRO_QUEUE_WRITE_ENABLED` ครบ (visit_create ต้องมี visit_write และ queue_write)
+- การรับเข้า visit/queue เขียนได้ต่อเมื่อ `flow.live` + `HIMPRO_WRITE_ENABLED` + `HIMPRO_VISIT_WRITE_ENABLED` + `HIMPRO_QUEUE_WRITE_ENABLED` ครบ · **HN ใหม่ (v5.2)** ใช้ `flow.live` + `HIMPRO_WRITE_ENABLED` + `HIMPRO_PATIENT_WRITE_ENABLED` และต้องมี staff ยืนยันจากหน้าคำขอ HN ออนไลน์เท่านั้น
 - ขาดรหัส/allocator/default/ mapping จุดบริการ → 503 ก่อนเปิด transaction · ไม่สร้าง write log
 - ถ้าเขียนล้มเหลว/ไม่ชัดเจน → `himpro_write_log.status = ambiguous`, ticket `his_status=ambiguous` → **ห้ามส่งซ้ำ** จนกว่าเวชระเบียนจะ reconcile (confirmed ต้องระบุ frequency/queue; failed จึงลองใหม่ได้)
 - idempotency key ต่อ ticket/attempt + payload hash — replay confirmed ได้โดยไม่เขียนซ้ำ
 - ไม่เก็บ `cardid` ใน 240 หรือใน event ที่ส่งออก; ใช้เฉพาะสร้างแถว `opd.opd` ตอนเขียน
-- ไม่สร้าง HN/visit จากใบนำทาง และไม่ใช้ MAX+1 โดยไม่มีการยืนยัน
+- ไม่สร้าง HN/visit จากใบนำทาง · HN ใหม่สร้างจากหน้าคำขอ HN หลัง staff confirm โดยใช้ `hosdata.docno` + `GET_LOCK('NEWHN')` ตาม `pt.NewHNV2` (ไม่ใช่ MAX+1) · เขียนเฉพาะ `pt.pt` ยังไม่เขียน `pcu.person`/`pt.ptclass`
 
 ดูตารางคอลัมน์→แหล่งค่า และค่าตั้งค่าทั้งหมดใน [BOOKING_WORKFLOW.md](BOOKING_WORKFLOW.md)

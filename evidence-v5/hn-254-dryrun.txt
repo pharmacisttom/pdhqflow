@@ -1,0 +1,6 @@
+﻿dry_run=yes
+attempt_hn=0598726
+preview={"hn":"0598726","pttitle":"นาย","ptfname":"ทดสอบ","ptlname":"ระบบเอชเอ็น","ptsex":"SX1","cardid":"","ptdob":"1990-01-01","passport":"QFLOW-DRYRUN-20261227170639","typeHn":"HNTY1","pcucode":"10832","htitle":"B9D2C2","hfname":"B7B4CACDBA","hlname":"C3D0BABAE0CDAAE0CDE7B9"}
+before={"docno_no":598725,"pt_count":591372,"max_hn":"0598725"}
+after={"docno_no":598725,"pt_count":591372,"max_hn":"0598725"}
+unchanged=YES

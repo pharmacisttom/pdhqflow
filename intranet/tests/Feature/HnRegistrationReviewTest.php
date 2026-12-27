@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Services\Bus;
+use App\Services\HimHnRegistrar;
 use App\Services\HimRegistrationReview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use PDO;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -158,5 +160,46 @@ class HnRegistrationReviewTest extends TestCase
 
         config(['flow.cloud_url' => 'http://vps.example.test']);
         $this->assertSame(503, $this->httpStatus(fn () => Bus::sync()));
+    }
+
+    public function test_approval_can_open_a_new_hn_in_himpro_254_via_the_idempotent_gateway(): void
+    {
+        config([
+            'flow.live' => true, 'flow.facility' => '10832',
+            'himpro.flags' => ['write' => true, 'patient_write' => true, 'visit_write' => false, 'queue_write' => false],
+        ]);
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->exec("ATTACH DATABASE ':memory:' AS pt");
+        $pdo->exec("ATTACH DATABASE ':memory:' AS hosdata");
+        $pdo->exec('CREATE TABLE pt.pt (hn TEXT PRIMARY KEY, regdate TEXT, cardid TEXT, pttitle TEXT, ptfname TEXT, ptlname TEXT, ptsex TEXT, ptdob TEXT, ptdobtrust TEXT, married TEXT, ptblgr TEXT, ptnation TEXT, ptrace TEXT, religion TEXT, ptphone TEXT, pcucode TEXT, typeHn TEXT, timereg TEXT, user_update TEXT, updatedate TEXT, date_update TEXT, passport TEXT, encrypted INTEGER NOT NULL, sendamp INTEGER NOT NULL, sendpro INTEGER NOT NULL, carduser TEXT)');
+        $pdo->exec('CREATE TABLE hosdata.docno (code TEXT, no INTEGER, year TEXT, width INTEGER)');
+        $year = now('Asia/Bangkok')->format('Y');
+        $pdo->exec("INSERT INTO hosdata.docno (code, no, year, width) VALUES ('HN', 500, '$year', 7)");
+        $this->app->instance(HimHnRegistrar::class, new HimHnRegistrar(fn () => $pdo));
+
+        $ref = (string) Str::uuid();
+        $this->inject($ref, $this->profile(['kind' => 'passport', 'country' => 'TH', 'document' => 'P-NEW-1', 'purpose' => 'new']));
+        $svc = $this->service([]);
+
+        $out = $svc->decide($ref, [
+            'status' => 'approved', 'version' => 1, 'verified' => true, 'reason' => 'ตรวจเอกสารยืนยันตัวตนแล้ว', 'open_hn' => true,
+        ]);
+        $this->assertSame('approved', $out['status']);
+        $this->assertSame('0000501', DB::table('reviews')->where('id', $ref)->value('hn') === null ? null : \Illuminate\Support\Facades\Crypt::decryptString(DB::table('reviews')->where('id', $ref)->value('hn')));
+        $this->assertSame(501, (int) $pdo->query("SELECT no FROM hosdata.docno WHERE code = 'HN'")->fetchColumn());
+        $this->assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM pt.pt')->fetchColumn());
+        $this->assertSame('P-NEW-1', $pdo->query('SELECT passport FROM pt.pt')->fetchColumn());
+        $this->assertDatabaseHas('himpro_write_log', ['operation' => 'hn_register', 'status' => 'confirmed', 'target_ref' => '0000501', 'correlation' => $ref]);
+        $event = decrypt(DB::table('outbox')->orderByDesc('id')->value('body'));
+        $this->assertSame('HN_REGISTRATION_RESULT', $event['type']);
+        $this->assertSame('0000501', $event['payload']['hn']);
+
+        // A repeat is refused before touching HIMPRO again: no second HN.
+        $this->assertSame(409, $this->httpStatus(fn () => $svc->decide($ref, [
+            'status' => 'approved', 'version' => 1, 'verified' => true, 'reason' => 'ซ้ำ', 'open_hn' => true,
+        ])));
+        $this->assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM pt.pt')->fetchColumn());
+        $this->assertSame(501, (int) $pdo->query("SELECT no FROM hosdata.docno WHERE code = 'HN'")->fetchColumn());
     }
 }

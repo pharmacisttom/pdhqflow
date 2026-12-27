@@ -1,3 +1,14 @@
+# PDH QFlow v5.2 • ความคืบหน้า (27 ธ.ค. 2569) — เปิด HN ใหม่ใน HIMPRO 254 (`pt.pt`)
+
+- **HimHnRegistrar**: `GET_LOCK('NEWHN',5)` → `hosdata.docno` code HN/year 2026 no=598725 width 7 → no+1 = 0598726 → UPDATE → `INSERT pt.pt` → commit (ตามแบบ `pt.NewHNV2`) · cardid มีขีด · pttitle/fname/lname แยกจากชื่อ · ptsex SX1/SX2 · ptdobtrust AGETY1 · married MA1 · ptnation/ptrace 99 · religion RL1 · pcucode 10832 · typeHn HNTY1 · encrypted/sendamp/sendpro 0 · passport
+- **สวิตช์**: เปิด `HIMPRO_WRITE_ENABLED=true` + `HIMPRO_PATIENT_WRITE_ENABLED=true` · visit/queue ยัง false · 254 cred ใช้ `HIS_APPOINTMENT_DB_*` (fallback) · ต้อง `SET NAMES utf8mb4` (254 เป็น tis620 → ชื่อไทยโดนตัด)
+- **UI/flow**: ปุ่ม “เปิด HN ใหม่ใน HIMPRO + อนุมัติ” ในหน้าคำขอ HN ออนไลน์ (เฉพาะเมื่อไม่มี candidate) → gateway `hn_register` idempotent (write log นอก transaction review) → review approved → `HN_REGISTRATION_RESULT` → cloud · readiness hn_write_enabled ในหน้าซิงก์
+- **fix matching**: 251 cardid มีขีด → ใช้ `REPLACE(cardid,'-','') = ?` ให้ฟอร์ม 13 หลักหาเจอ
+- **dry-run 254 จริง (rollback)**: ได้ 0598726, ไทยอ่านกลับถูก, docno/จำนวน pt.pt ไม่เปลี่ยน — `evidence-v5/hn-254-dryrun.txt`
+- Tests: intranet **49 / 813** · cloud **13 / 95** · ยังไม่ commit HN ทดสอบจริงลง 254 · ยังไม่เขียน pcu.person/pt.ptclass · visit/queue ยัง manual
+
+---
+
 # PDH QFlow v5.1 • ความคืบหน้า (27 ธ.ค. 2569) — เตรียมขึ้น VPS + HN ออนไลน์
 
 - **cloud พร้อมขึ้น internet**: `CLOUD_PUBLIC_ENABLED=true` ปลดล็อก route (เดิม 503), production guard (https/debug off/MySQL/key≥32), `/api/v1/health`, sync exchange ใช้ HMAC ได้จริง

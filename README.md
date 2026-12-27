@@ -5,6 +5,8 @@
 · [นำขึ้น VPS / เชื่อม cloud API](docs/VPS_DEPLOYMENT_TH.md)
 
 ตอนนี้รัน **โหมดจริง**: 240 qflow + อ่าน HIMPRO 251 (pt.pt / pt.ptclass) ที่ <http://localhost/pdhqflow/> · เข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่เดิม (`phartom`) · ผู้ป่วยสแกน QR บนใบนำทาง → หน้า `/track/{token}` เช็คคิวเองได้โดยไม่ต้องล็อกอิน
-ตั้งค่าเริ่มต้นบน 240 แล้ว: จุดบริการ **REG “ลงทะเบียน”** (ห้องบัตร ตึก OPD1) + **315 รอบเวลา** จ–ศ 08:00–12:00/13:00–16:00 รอบละ 10 คิว (28 ธ.ค. 2569 – 26 ก.พ. 2570) · แก้/เพิ่มได้ที่หน้าจัดการจุดบริการ/จัดการช่วงเวลา · **ยังไม่เปิดเขียน 254** (โหมดแมนนวล; ดู `docs/BOOKING_WORKFLOW.md` ข้อ 7) · โปรไฟล์ทดลอง lab สำรองที่ `intranet/.env.lab.backup`
+ตั้งค่าเริ่มต้นบน 240 แล้ว: จุดบริการ **REG “ลงทะเบียน”** (ห้องบัตร ตึก OPD1) + **315 รอบเวลา** จ–ศ 08:00–12:00/13:00–16:00 รอบละ 10 คิว (28 ธ.ค. 2569 – 26 ก.พ. 2570) · แก้/เพิ่มได้ที่หน้าจัดการจุดบริการ/จัดการช่วงเวลา · **เปิดเขียน 254 เฉพาะ HN → `pt.pt`** (v5.2: `HIMPRO_WRITE_ENABLED` + `HIMPRO_PATIENT_WRITE_ENABLED`; ปุ่ม “เปิด HN ใหม่ใน HIMPRO + อนุมัติ”) · **visit/queue 254 ยังไม่เปิด** (โหมดแมนนวล; ดู `docs/BOOKING_WORKFLOW.md` ข้อ 7) · โปรไฟล์ทดลอง lab สำรองที่ `intranet/.env.lab.backup`
+
+**v5.2 — เปิด HN ใหม่ใน HIMPRO:** เมื่อคำขอ HN ออนไลน์ไม่มี HN เดิมใน 251 เจ้าหน้าที่กด “เปิด HN ใหม่ใน HIMPRO + อนุมัติ” → ระบบออกเลขจาก `hosdata.docno` (`GET_LOCK('NEWHN')`) แล้ว insert `pt.pt` (ไม่เขียน `pcu.person`/`pt.ptclass`) · dry-run กับ 254 จริงแบบ rollback ผ่าน (HN 0598726) — ดู [PROJECT_STATUS.md](PROJECT_STATUS.md) และ [VPS_DEPLOYMENT_TH.md](docs/VPS_DEPLOYMENT_TH.md) ข้อ 5.1
 
 **เตรียมขึ้น internet (v5.1):** cloud พร้อมเปิดด้วย `CLOUD_PUBLIC_ENABLED=true` + OTP ทางอีเมลจริง + sync HTTPS/HMAC + หน้าคำขอ HN ออนไลน์ (live) — ยังไม่ได้ deploy จริง (ต้องมี SSH + DNS `hn.pluakdaenghospital.cloud`) ทำตาม [docs/VPS_DEPLOYMENT_TH.md](docs/VPS_DEPLOYMENT_TH.md)

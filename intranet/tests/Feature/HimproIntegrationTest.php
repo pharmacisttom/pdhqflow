@@ -27,6 +27,7 @@ class HimproIntegrationTest extends TestCase
         $pdo->exec('CREATE TABLE hos_status_opd (pcucode TEXT, code TEXT, name TEXT, statustype TEXT)');
 
         $pdo->exec("INSERT INTO pt_pt VALUES ('0001234', '1100200300401', '', 'นาย', 'ทดสอบ', 'ระบบ', '1', '1990-01-01', '0810000000', '123 หมู่ 1')");
+        $pdo->exec("INSERT INTO pt_pt VALUES ('0007777', '1-1002-00300-40-1', '', 'นาย', 'ทดสอบ', 'ขีด', '1', '1991-02-03', '', '')");
         $pdo->exec("INSERT INTO pt_pt VALUES ('0005678', '1100200300402', 'P12345', 'นาง', 'ซ้ำ', 'หนึ่ง', '2', '1985-05-05', '0810000001', '456 หมู่ 2')");
         $pdo->exec("INSERT INTO pt_pt VALUES ('0005679', '1100200300402', 'P12345', 'นาง', 'ซ้ำ', 'สอง', '2', '1985-05-05', '0810000002', '789 หมู่ 3')");
         $pdo->exec("INSERT INTO pt_ptclass VALUES ('0001234', 1, 'UCS', NULL, 'UCS-0001', '2025-01-01', '2027-12-31', '10832', '10832', 1)");
@@ -57,6 +58,8 @@ class HimproIntegrationTest extends TestCase
         $matchSingle = $patientReader->matchRegistration(['kind' => 'thai', 'document' => '1100200300401', 'dob' => '1990-01-01']);
         $this->assertFalse($matchSingle['ambiguous']);
         $this->assertSame('0001234', $matchSingle['matches'][0]['hn']);
+        $matchDashed = $patientReader->matchRegistration(['kind' => 'thai', 'document' => '1100200300401', 'dob' => '1991-02-03']);
+        $this->assertSame('0007777', $matchDashed['matches'][0]['hn']);
 
         $matchDup = $patientReader->matchRegistration(['kind' => 'passport', 'document' => 'P12345', 'dob' => '1985-05-05']);
         $this->assertTrue($matchDup['ambiguous']);

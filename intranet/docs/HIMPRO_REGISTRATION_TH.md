@@ -22,6 +22,17 @@
 6. จอทีวีและ QR แสดงเลขคิว HIS (`his_queue`) และสถานะ `oqueue.status` ล่าสุดที่อ่านซ้ำได้ (`his_oqueue_status`) — การ map `oqueue.status` เป็นสถานะ QFlow อัตโนมัติยังรอการยืนยันรหัส
 7. **ยังไม่เปิดเขียน 254 จริง**: ต้องยืนยันคำถามข้อ 4 ของ workflow_plan.md ก่อน (allocator frequency/queue, รหัส status/period/oldnew/comein/typevisit, opd.opd2, mapping roomcode, สิทธิ์บัญชี 254, ตัวอย่าง pharmnote) ดู [HIMPRO_INTEGRATION_RELEASE_GATE.md](HIMPRO_INTEGRATION_RELEASE_GATE.md)
 
+## เปิด HN ใหม่ใน HIMPRO 254 (v5.2) — `pt.pt`
+
+เมื่อคำขอ HN ออนไลน์ไม่มีผู้สมัครใน 251 และเจ้าหน้าที่ตรวจสอบตัวตนแล้ว กด **เปิด HN ใหม่ใน HIMPRO + อนุมัติ** ในหน้าคำขอ HN ออนไลน์
+
+1. `GET_LOCK('NEWHN', 5)` (ชื่อเดียวกับ `pt.NewHNV2`)
+2. อ่าน `hosdata.docno` code `HN` year ปัจจุบัน → `no + 1` เติมศูนย์ด้วย `width` (ปัจจุบัน 7 → `0598726`) → `UPDATE hosdata.docno`
+3. `INSERT pt.pt` (hn, regdate, cardid แบบมีขีด, pttitle/ptfname/ptlname, ptsex SX1/SX2, ptdob, ptdobtrust=AGETY1, married=MA1, ptnation=99, ptrace=99, religion=RL1, pcucode=10832, typeHn=HNTY1, timereg, user_update/carduser, updatedate/date_update, passport, encrypted/sendamp/sendpro=0)
+4. commit แล้ว 기록 `himpro_write_log` operation `hn_register` (idempotency ต่อ review+version) → อนุมัติคำขอ → `HN_REGISTRATION_RESULT` → cloud
+
+สวิตช์: `HIMPRO_WRITE_ENABLED=true` + `HIMPRO_PATIENT_WRITE_ENABLED=true` · ยังปิด `HIMPRO_VISIT_WRITE_ENABLED`/`HIMPRO_QUEUE_WRITE_ENABLED` (รับเข้าคิวยังแมนนวล) · ไม่เขียน `pcu.person`/`pt.ptclass` · credential 254 ของโปรไฟล์ `pdhtime` อ่านจาก `HIS_APPOINTMENT_DB_*` (fallback) · dry-run กับ 254 จริงแบบ rollback ผ่าน — ดู `VPS_DEPLOYMENT_TH.md` ข้อ 5.1 และ `evidence-v5/hn-254-dryrun.txt`
+
 ## ภาคผนวก: ขั้นตอน v4.0 (เลิกใช้แล้ว — เก็บไว้เป็นประวัติ)
 
 1. เข้า http://localhost/pdhqflow/ ด้วยชื่อและรหัสผ่านบัญชีเจ้าหน้าที่ ไม่ใช้ OTP ผู้ดูแลเพิ่มเจ้าหน้าที่และระบุจุดบริการได้ที่ **บัญชีผู้ใช้** เมนูเดียวกันใช้เปลี่ยนรหัสผ่าน การระงับบัญชีหรือเปลี่ยนรหัสผ่านยกเลิกสิทธิ์เซสชันเดิม ระบบจำกัดการลองผิด 5 ครั้งใน 5 นาที หมดอายุเมื่อไม่มีการใช้งาน 30 นาทีหรือครบ 8 ชั่วโมง

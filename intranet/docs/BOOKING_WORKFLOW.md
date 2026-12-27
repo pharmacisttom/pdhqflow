@@ -108,6 +108,15 @@ flowchart TD
 | GET | `api/v1/himpro/status` | gates + counts + ambiguous + readiness (missing/points) + booking_days |
 | POST | `api/v1/himpro/reconcile/{id}` | กระทบยอด (confirmed/failed) |
 
+### 4.5 เปิด HN ใหม่จากคำขอ HN ออนไลน์ (v5.2 — `pt.pt`)
+
+หน้าคำขอ HN ออนไลน์ (`GET/POST api/v1/records`) ใช้ `HimRegistrationReview` + `HimHnRegistrar`: ถ้า 251 ไม่พบผู้สมัคร เจ้าหน้าที่ติ๊กยืนยันตัวตน กรอกเหตุผล แล้วกด **เปิด HN ใหม่ใน HIMPRO + อนุมัติ** → `HimproWriteGateway.execute('hn_register', ...)` (idempotent) → `GET_LOCK('NEWHN',5)` → `hosdata.docno` code HN year ปัจจุบัน เพิ่ม `no` → เติมศูนย์ตาม `width` → `INSERT pt.pt` → commit → อัปเดต `reviews` เป็น approved + `HN_REGISTRATION_RESULT` เข้า outbox
+
+- `HIMPRO_WRITE_ENABLED=true` + `HIMPRO_PATIENT_WRITE_ENABLED=true` · `HIMPRO_VISIT_WRITE_ENABLED`/`HIMPRO_QUEUE_WRITE_ENABLED` ยัง false → ใบรับเข้าคิวยังเป็น manual เหมือนเดิม
+- เขียนเฉพาะ `pt.pt` (+ `hosdata.docno`) — ไม่เขียน `pcu.person` และไม่สร้าง `pt.ptclass`; ฟิลด์ที่ไม่มีในฟอร์ม (ที่อยู่/โทร) เว้นว่าง
+- การ match 251 แก้ให้เทียบ `cardid` แบบไม่มีขีดด้วย (`REPLACE(cardid,'-','')`) เพราะ HIMPRO เก็บ `1-1002-00300-40-1` แต่ฟอร์มส่ง 13 หลัก
+- dry-run 254 จริง (transaction+rollback) ได้ `0598726`, ภาษาไทยอ่านกลับถูกต้อง, ลำดับ/จำนวนไม่เปลี่ยน — `evidence-v5/hn-254-dryrun.txt`
+
 ## 5. คอลัมน์ที่เขียน 254 (`OpdVisitWriter`)
 
 ### opd.opd

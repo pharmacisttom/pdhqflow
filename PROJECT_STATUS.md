@@ -1,4 +1,20 @@
-# PDH QFlow v5.1 • สถานะล่าสุด (27 ธ.ค. 2569) — เตรียมขึ้น internet (VPS) + ลงทะเบียนขอ HN ออนไลน์
+# PDH QFlow v5.2 • สถานะล่าสุด (27 ธ.ค. 2569) — **เปิด HN ใหม่ใน HIMPRO 254 ได้จริง (เขียน `pt.pt`)**
+
+## สิ่งที่ทำรอบ v5.2 (ตามภาพหน้าจอ HIMPRO “จุดจัดการผู้ป่วย”)
+- **`HimHnRegistrar`**: เปิด HN ใหม่ด้วยกลไกเดียวกับ `pt.NewHNV2` — `GET_LOCK('NEWHN',5)` → `hosdata.docno` (code HN, year 2026, `no=598725`, width 7) → `no+1` = **HN 0598726** → UPDATE docno → `INSERT pt.pt` → commit transaction
+- คอลัมน์ `pt.pt`: `cardid` แบบมีขีด (`1-1002-00300-40-1`), `pttitle/ptfname/ptlname` แยกคำนำหน้าจากชื่อ, `ptsex` SX1/SX2 ตามคำนำหน้า, `ptdob`, `ptdobtrust=AGETY1`, `married=MA1`, `ptnation=99`, `ptrace=99`, `religion=RL1`, `pcucode=10832`, `typeHn=HNTY1`, `timereg`, `user_update/carduser`, `updatedate/date_update`, `passport`, `encrypted=0/sendamp=0/sendpro=0`
+- **สวิตช์เปิดแล้ว**: `HIMPRO_WRITE_ENABLED=true` + `HIMPRO_PATIENT_WRITE_ENABLED=true` (254 credential จาก `HIS_APPOINTMENT_DB_*` ของ pdhtime) · **`HIMPRO_VISIT_WRITE_ENABLED`/`HIMPRO_QUEUE_WRITE_ENABLED` ยัง false** → รับเข้าคิวยัง manual
+- **หน้าคำขอ HN ออนไลน์**: เมื่อ 251 ไม่พบ candidate → กรอกเหตุผล ติ๊กยืนยัน → ปุ่ม **“เปิด HN ใหม่ใน HIMPRO + อนุมัติ”** → `HimproWriteGateway('hn_register')` idempotent ต่อ review+version (write log อยู่นอก transaction ของ review) → `reviews` approved + `HN_REGISTRATION_RESULT` เข้า outbox → cloud
+- **แก้ candidate matching**: 251 เก็บ `cardid` เป็น `1-1002-00300-40-1` แต่ฟอร์มส่ง 13 หลัก → ใช้ `REPLACE(cardid,'-','') = ?` (เดิมจะหาไม่เจอ)
+- **แก้ภาษาไทย**: 254 บังคับ `@@character_set_client=tis620` แม้ DSN ระบุ utf8mb4 → เรียก `SET NAMES utf8mb4` หลัง connect (เดิมชื่อไทยถูกตัดท้าย/เพี้ยน)
+- `himpro_write_log` operation `hn_register` (confirmed) · readiness `hn_write_enabled` แสดงในหน้าศูนย์ซิงก์
+- **ทดสอบ dry-run กับ 254 จริงแบบ transaction + rollback**: ได้ `0598726`, `pttitle=นาย`, ชื่อไทยอ่านกลับถูกต้อง, `docno.no=598725` และจำนวน `pt.pt`=591372 ไม่เปลี่ยน — `evidence-v5/hn-254-dryrun.txt` (ยังไม่ได้ commit HN ทดสอบลงฐานจริง)
+- **เทสต์**: intranet **49 tests / 813 assertions** · cloud **13 / 95** (เพิ่ม `HnRegistrarTest` 4 tests + open-HN approve in gateway)
+- ยังไม่เขียน `pcu.person`/`pt.ptclass` และยังไม่เปิด visit/queue — HN ใหม่จะได้ HN แต่ยังไม่มีสิทธิ์คิว (`ptclass`) จนเวชระเบียน registering visit ตามปกติ
+
+---
+
+# PDH QFlow v5.1 • สถานะ (27 ธ.ค. 2569) — เตรียมขึ้น internet (VPS) + ลงทะเบียนขอ HN ออนไลน์
 
 โค้ด/ค่าตั้งค่า/เอกสารสำหรับ VPS พร้อมแล้ว — **ยังไม่ได้ deploy จริง** (ไม่มี SSH credential; DNS `hn.pluakdaenghospital.cloud` ยัง NXDOMAIN) ดู [docs/VPS_DEPLOYMENT_TH.md](docs/VPS_DEPLOYMENT_TH.md)
 

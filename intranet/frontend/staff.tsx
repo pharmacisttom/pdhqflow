@@ -1833,6 +1833,16 @@ function Records({ run }: { run: Run }) {
     retry: false,
     refetchInterval: 15000,
   });
+  const himpro = useQuery({
+    queryKey: ["himpro-status"],
+    queryFn: () => api("himpro/status"),
+    retry: false,
+  });
+  const hnWrite = Boolean(
+    himpro.data?.gates?.live &&
+      himpro.data?.gates?.write &&
+      himpro.data?.gates?.patient_write,
+  );
   const records = normalizeRecords(q.data);
   const [selId, setSel] = useState("");
   const [hn, setHn] = useState("");
@@ -1961,8 +1971,8 @@ function Records({ run }: { run: Run }) {
             {matches.length === 0 ? (
               <div className="sf-alert sf-warn">
                 ไม่พบผู้ป่วยที่ตรงกับเลขเอกสาร + วันเกิดใน 251
-                (หรือประเภทเอกสารนี้ค้นอัตโนมัติไม่ได้) — ต้องตรวจสอบตัวตนกับเวชระเบียน
-                และออก HN ใน HIMPRO ก่อน แล้วนำ HN มากรอกเพื่ออนุมัติ
+                (หรือประเภทเอกสารนี้ค้นอัตโนมัติไม่ได้) — ตรวจสอบตัวตนกับเวชระเบียนแล้ว
+                เปิด HN ใหม่ใน HIMPRO (hosdata.docno → pt.pt) หรือนำ HN ที่ออกแล้วมากรอกเพื่ออนุมัติ
               </div>
             ) : (
               <div className="sf-list">
@@ -2045,6 +2055,37 @@ function Records({ run }: { run: Run }) {
                 >
                   <BadgeCheck /> อนุมัติ
                 </button>
+                {matches.length === 0 && (
+                  <button
+                    className="sf-main"
+                    disabled={!verified || !reason.trim() || !hnWrite}
+                    onClick={() =>
+                      run(async () => {
+                        if (
+                          !(await confirmAction(
+                            "เปิด HN ใหม่ใน HIMPRO 254",
+                            "ระบบจะออก HN จากลำดับ hosdata.docno และบันทึกผู้ป่วยใหม่ลง pt.pt · " +
+                              sel.profile.name,
+                          ))
+                        )
+                          return;
+                        await decide(sel.id, sel.version, "approved", {
+                          verified: true,
+                          open_hn: true,
+                          reason: reason.trim(),
+                        });
+                      }, "เปิด HN และอนุมัติแล้ว · จะแจ้งผู้ขอในรอบซิงก์ถัดไป")
+                    }
+                  >
+                    <BadgeCheck /> เปิด HN ใหม่ใน HIMPRO + อนุมัติ
+                  </button>
+                )}
+                {matches.length === 0 && !hnWrite && (
+                  <p>
+                    ยังไม่เปิดสวิตช์เขียน HN (HIMPRO_WRITE_ENABLED +
+                    HIMPRO_PATIENT_WRITE_ENABLED)
+                  </p>
+                )}
               </div>
               <div className="sf-actions">
                 <button
@@ -2265,6 +2306,15 @@ function Sync({ run }: { run: Run }) {
             {ready && (
               <div style={{ marginTop: 16 }}>
                 <h3>ความพร้อมเขียน visit + คิว 254</h3>
+                <div
+                  className={
+                    "sf-alert " + (ready.hn_write_enabled ? "" : "sf-warn")
+                  }
+                >
+                  {ready.hn_write_enabled
+                    ? "เปิด HN ใหม่ใน HIMPRO 254: เปิดแล้ว (hosdata.docno → pt.pt)"
+                    : "เปิด HN ใหม่ใน HIMPRO 254: ปิด"}
+                </div>
                 <div className={"sf-alert " + (ready.write_enabled ? "" : "sf-warn")}>
                   {ready.write_enabled
                     ? ready.missing.length === 0

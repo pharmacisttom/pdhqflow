@@ -31,13 +31,10 @@ return [
     // with the built-in synthetic patients instead of touching HIMPRO 251.
     'lab' => env('QFLOW_LAB_MODE', false),
 
-    // Flags that still lock the local intranet profile. Cloud sync is now a normal
-    // feature switch (CLOUD_SYNC_ENABLED) and is intentionally not in this list.
+    // Flags that still lock the local intranet profile. HIMPRO write switches are now
+    // normal feature gates (HimproWriteGateway); visit/queue writes keep their own
+    // HIMPRO_VISIT_WRITE_ENABLED / HIMPRO_QUEUE_WRITE_ENABLED gates and are not here.
     'blocked' => array_filter([
-        env('HIMPRO_WRITE_ENABLED', false),
-        env('HIMPRO_PATIENT_WRITE_ENABLED', false),
-        env('HIMPRO_VISIT_WRITE_ENABLED', false),
-        env('HIMPRO_QUEUE_WRITE_ENABLED', false),
         env('EMAIL_LIVE_SEND_ENABLED', false),
         env('PRODUCTION_DEPLOY_ENABLED', false),
     ]),

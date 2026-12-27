@@ -32,6 +32,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="HIMPRO_WRITE_ENABLED" value="false"/>
+        <env name="HIMPRO_PATIENT_WRITE_ENABLED" value="false"/>
+        <env name="HIMPRO_VISIT_WRITE_ENABLED" value="false"/>
+        <env name="HIMPRO_QUEUE_WRITE_ENABLED" value="false"/>
     </php>
 </phpunit>
-

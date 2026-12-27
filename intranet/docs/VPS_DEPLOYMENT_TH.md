@@ -119,7 +119,7 @@ CLOUD_SYNC_ENABLED=true
 2. เปิด `https://hn.pluakdaenghospital.cloud` → หน้า patient portal (ไม่ใช่ 503)
 3. ขอ OTP ด้วยอีเมลจริง → ตรวจว่ามีเมลเข้า + `/api/v1/auth/email/verify` ผ่าน (ไม่ต้องมี mockCode)
 4. กรอกคำขอ HN ใหม่ → สถานะ submitted → รัน `php intranet/artisan flow:sync` → เปิด intranet **คำขอ HN ออนไลน์** เห็นคำขอ
-5. เปิดคำขอ: ระบบค้น `pt.pt` 251 ด้วยเลขเอกสาร+วันเกิดให้ (candidate) · เลือก **ใช้ HN นี้** / หรือออก HN ที่เวชระเบียนก่อน (สำหรับคนไม่มี HN) → กรอกเหตุผล ติ๊กยืนยัน → **อนุมัติ**
+5. เปิดคำขอ: ระบบค้น `pt.pt` 251 ด้วยเลขเอกสาร+วันเกิดให้ (candidate) · เลือก **ใช้ HN นี้** → อนุมัติ · ถ้าไม่พบ HN: กรอกเหตุผล ติ๊กยืนยัน แล้วกด **เปิด HN ใหม่ใน HIMPRO + อนุมัติ** (ระบบออก HN จาก `hosdata.docno` และ insert `pt.pt` ให้ ดูข้อ 5.1)
 6. `flow:sync` อีกครั้ง → cloud สถานะ approved → ผู้ขอกดตรวจสอบเห็น HN
 7. จองคิวใน intranet (เช่น HN จริง + REG/28-12-2026) → `flow:sync` → เปิด QR (cloud URL) → เห็นเลขคิว/สถานะ/คิว HIS
 8. รับเข้าคิว/เรียกคิว → `flow:sync` → หน้าจอผู้ป่วยอัปเดต
@@ -131,8 +131,21 @@ CLOUD_SYNC_ENABLED=true
 - Token QR = สุ่ม 64 hex; เก็บเฉพาะ SHA-256; revoke/หมดอายุ → 404. aggregate ของ event คือ journey UUID ไม่มีชื่อ/HN
 - `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, HTTPS เท่านั้น; จำกัด rate limit ที่มีอยู่ (throttle)
 - สำรอง DB cloud (`mysqldump pdhhn_cloud_db`) และ 240 qflow เป็นประจำ; ทดสอบ restore ก่อนเปิดจริง
-- ยังไม่เปิดเขียน HIMPRO 254 — ต้องยืนยัน 7 ข้อใน `BOOKING_WORKFLOW.md` ข้อ 7 ก่อน; HN ใหม่ต้องออกที่ HIMPRO โดยเวชระเบียน แล้วนำ HN มากรอกอนุมัติ
+- เปิดเขียน 254 เฉพาะ **HN/patient** (`HIMPRO_WRITE_ENABLED=true` + `HIMPRO_PATIENT_WRITE_ENABLED=true`) — ยังไม่เปิด visit/queue (`HIMPRO_VISIT_WRITE_ENABLED` / `HIMPRO_QUEUE_WRITE_ENABLED` = false) จึงยังรับเข้าคิวแบบแมนนวล
 - เมื่อมี SSH credential/DNS แล้ว ผมสามารถ deploy ตามเอกสารนี้ต่อได้ (หรือผู้ดูแล VPS รันตามข้อ 2–4)
+
+## 5.1 เปิด HN ใหม่ใน HIMPRO 254 (pt.pt) — v5.2
+
+ทำตามวิธีของ HIMPRO (`pt.NewHNV2`): จองลำดับด้วย `GET_LOCK('NEWHN',5)` → อ่าน/เพิ่ม `hosdata.docno` (code `HN`, year ปีปัจจุบัน, `no` + 1, เติมศูนย์ตาม `width`) → `INSERT pt.pt` → commit ใน transaction เดียวกัน
+
+คอลัมน์ที่เขียน: `regdate, hn, cardid` (รูปแบบมีขีด `1-1002-00300-40-1`), `pttitle/ptfname/ptlname` แยกจากชื่อในคำขอ, `ptsex` SX1/SX2 ตามคำนำหน้า, `ptdob`, `ptdobtrust=AGETY1`, `married=MA1`, `ptnation=99`, `ptrace=99`, `religion=RL1`, `pcucode` (10832), `typeHn=HNTY1`, `timereg`, `user_update/carduser`, `updatedate/date_update`, `passport` (กรณีไม่ใช่บัตร/id), `encrypted=0, sendamp=0, sendpro=0`
+
+- สวิตช์: `HIMPRO_WRITE_ENABLED=true` + `HIMPRO_PATIENT_WRITE_ENABLED=true` · **อย่าเปิด** `HIMPRO_VISIT_WRITE_ENABLED` / `HIMPRO_QUEUE_WRITE_ENABLED` จนกว่าจะยืนยัน 7 ข้อใน `BOOKING_WORKFLOW.md` ข้อ 7
+- credential 254: โปรไฟล์ `pdhtime` ใช้ `HIS_APPOINTMENT_DB_*` จาก `pdhtime/.env` (fallback เมื่อไม่มี `HIS_MAIN_*`) · dedicated ตั้ง `HIS_MAIN_HOST=192.168.111.254`, `HIS_MAIN_USERNAME`, `HIS_MAIN_PASSWORD` ใน `intranet/.env`
+- ทุกครั้งที่ออก HN จะมี `himpro_write_log.operation = hn_register` แบบ idempotent ต่อ `review + version` — ถ้า result เป็น ambiguous: ตรวจใน HIMPRO ว่าระบบออก HN หรือยัง, รอ 251 sync แล้วใช้ candidate / ตรวจสอบกับเวชระเบียน ก่อนกดอนุมัติซ้ำ
+- ระบบเขียนเฉพาะ `pt.pt` (+ เลขลำดับ `hosdata.docno`) — **ไม่เขียน `pcu.person`** และไม่สร้างสิทธิ์ `pt.ptclass` (ยังไม่เปิด visit) · ข้อมูลที่ไม่มีในฟอร์มออนไลน์ (ที่อยู่/โทร/อาชีพ) ปล่อยว่างให้เวชระเบียนเติมภายหลัง
+- ทดสอบ dry-run กับ 254 จริงแล้ว (transaction + rollback): ได้เลขถัดไป `0598726`, ชื่อไทยอ่านกลับถูกต้อง, `docno.no=598725` และจำนวน/pt.pt ไม่เปลี่ยน — ดู `evidence-v5/hn-254-dryrun.txt`
+- ก่อนเปิดใช้ครั้งแรก/หลังเปลี่ยน credential: `php tools/dryrun_hn_register.php` (ใช้ข้อมูลสมมติและ **rollback** ทุกครั้ง; ต้องมี `HIMPRO_WRITE_ENABLED` + `HIMPRO_PATIENT_WRITE_ENABLED` = true) → ต้องได้ `unchanged=YES`
 
 ## 7. ไฟล์ที่เกี่ยวข้อง
 

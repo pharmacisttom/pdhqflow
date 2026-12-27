@@ -1,4 +1,2 @@
 ﻿
-Time: 00:00.723, Memory: 44.00 MB
-
 OK (13 tests, 95 assertions)

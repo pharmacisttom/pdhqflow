@@ -21,7 +21,9 @@ final class Hospital
         $prefix = match ($side) {
             '240' => $shared ? 'DB_XAMPP_' : 'DB_',
             '251' => $shared ? 'HIS_DB_' : 'HIMPRO_READ_',
-            '254' => 'HIS_MAIN_',
+            // pdhtime stores its 254 write connection under HIS_APPOINTMENT_DB_*.
+            '254' => $shared && empty($env['HIS_MAIN_HOST']) && ! empty($env['HIS_APPOINTMENT_DB_HOST'])
+                ? 'HIS_APPOINTMENT_DB_' : 'HIS_MAIN_',
         };
         $isServer240 = $side === '240' && (
             in_array($_SERVER['SERVER_ADDR'] ?? ($_SERVER['LOCAL_ADDR'] ?? ''), ['192.168.111.240'], true)
@@ -119,5 +121,31 @@ final class Hospital
 
         return $db;
     }
-}
 
+    /**
+     * 254 connection for patient/HN registration (pt.pt + hosdata.docno).
+     * Uses the same credentials as the visit writer but a utf8mb4 session so the
+     * Thai names from the cloud request can be bound safely.
+     */
+    public static function patientWriterPdo(): PDO
+    {
+        abort_unless(
+            config('flow.live') && config('himpro.flags.write') && config('himpro.flags.patient_write'),
+            503,
+            'ยังไม่เปิดสิทธิ์การเปิด HN ใหม่ใน HIMPRO 254'
+        );
+        $p = self::profile('254');
+        $db = new PDO("mysql:host={$p['host']};port={$p['port']};charset=utf8mb4", $p['username'], $p['password'], [
+            PDO::ATTR_TIMEOUT => 5,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+        // The 254 server keeps @@character_set_client = tis620 despite the DSN charset;
+        // force utf8mb4 here so Thai names from the cloud are converted, not truncated.
+        $db->exec('SET NAMES utf8mb4');
+        $db->exec("SET time_zone = '+07:00'");
+
+        return $db;
+    }
+}

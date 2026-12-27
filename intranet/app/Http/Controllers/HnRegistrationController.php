@@ -23,6 +23,7 @@ final class HnRegistrationController extends Controller
             'reason' => 'nullable|string|max:500',
             'hn' => 'nullable|string|max:32',
             'verified' => 'sometimes|boolean',
+            'open_hn' => 'sometimes|boolean',
         ]);
 
         return response()->json($this->reviews->decide($id, $data));
