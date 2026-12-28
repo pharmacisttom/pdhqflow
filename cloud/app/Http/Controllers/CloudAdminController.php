@@ -9,9 +9,13 @@ class CloudAdminController extends Controller
 {
     public function dashboard(Request $request)
     {
-        $key = (string) (config('flow.admin_key') ?: config('flow.key'));
+        // Primary auth: Google Authenticator session from /api/v1/admin/login.
+        // An explicitly configured CLOUD_ADMIN_KEY still works for scripts/API.
+        $sessionOk = (int) $request->session()->get('cloud_admin_until', 0) > time();
+        $key = (string) config('flow.admin_key');
         $provided = (string) $request->header('X-Cloud-Admin-Key', '');
-        abort_unless(strlen($key) >= 32 && strlen($provided) >= 32 && hash_equals($key, $provided), 403);
+        $headerOk = strlen($key) >= 32 && strlen($provided) >= 32 && hash_equals($key, $provided);
+        abort_unless($sessionOk || $headerOk, 403, 'ต้องยืนยันด้วย Google Authenticator');
 
         $regStatuses = DB::table('registration_requests')
             ->select('status', DB::raw('count(*) as total'))

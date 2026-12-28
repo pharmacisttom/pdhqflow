@@ -1,3 +1,14 @@
+# PDH QFlow v5.4 • ความคืบหน้า (28 ธ.ค. 2569) — Google Authenticator (cloud admin) + HIMPRO login (intranet) + QR 1 วัน
+
+- **cloud admin**: `#/admin` กรอกรหัส 6 หลัก Google Authenticator แทน admin key · `CLOUD_ADMIN_TOTP_SECRET` (`php artisan cloud:admin-totp`) · session 8 ชม. + กัน replay · `admin/login` `/admin/logout` · `CLOUD_ADMIN_KEY` optional legacy header
+- **intranet login**: `HimproUserAuth` อ่าน 251 `hosdata.user` (`userlogin` + `npass`=SHA-224 + legacy fields + status/expire) · first login สร้าง staff_accounts (master→admin, else operator) · local account เดิมยังใช้ได้ · หน้า login ข้อความ HIMPRO
+- **QR 1 วัน**: `expiresFor(date)`=สิ้นวันของวันนัด; `/api/v1/track` + cloud `/api/v1/public/journey` ตรวจ `date == วันนี้` → ก่อน/หลังวันนัด 404 · ไม่มีรหัส/HN search สำหรับประชาชน · ข้อความใบนำทาง “ใช้ได้เฉพาะวันนัดถึง 23:59”
+- **เอกสาร**: `CURRENT_FLOW_AND_PAGE_AUDIT_TH.md` (เส้นทางปัจจุบัน + ทวนทุกหน้า), อัปเดต `HOSTINGER_VPS_GO_LIVE_PLAN_TH.md` / `VPS_DEPLOYMENT_TH.md`
+- Tests: intranet **56 / 865** · cloud **19 / 127**
+- **ยังไม่ deploy วันนี้เพราะไม่มี SSH Hostinger + DNS NXDOMAIN** — ต้องได้ access/record ก่อน; SMTP ยังต้องใช้เฉพาะ HN online
+
+---
+
 # PDH QFlow v5.3 • ความคืบหน้า (27 ธ.ค. 2569) — กระดานคิวสาธารณะสำหรับ Hostinger VPS
 
 - **หน้า `#/board` (cloud)** + `GET /api/v1/public/board` + `/board` redirect · landing มีลิงก์ · responsive, refresh 15 วินาที, ไทย/อังกฤษ

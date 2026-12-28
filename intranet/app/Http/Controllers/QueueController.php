@@ -427,6 +427,8 @@ class QueueController extends Controller
         $journey = DB::table('patient_journeys')->where('hash', hash('sha256', $token))->first();
         abort_unless($journey, 404, 'ไม่พบลิงก์ติดตามคิว');
         abort_if($journey->revoked || $journey->expires <= $this->queue->now()->timestamp, 404, 'ลิงก์นี้หมดอายุหรือถูกยกเลิก กรุณาติดต่อเจ้าหน้าที่');
+        // The QR is single-day: only the booked service date (00:00–23:59) works.
+        abort_unless($journey->date === $this->queue->now()->toDateString(), 404, 'ลิงก์นี้ใช้ได้เฉพาะวันนัด');
         $steps = $this->queue->query()->where('t.journey', $journey->id)->orderBy('t.step')->get();
         abort_unless($steps->isNotEmpty(), 404, 'ไม่พบคิว');
         $ticket = $steps->last();

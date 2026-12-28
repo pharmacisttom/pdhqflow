@@ -3,6 +3,13 @@
 สถานะ 27 ธ.ค. 2569 — **โค้ดและขั้นตอนพร้อมแล้ว ยังไม่ได้ deploy หรือแก้ DNS จริง**
 (ยังไม่มี SSH credential ของ VPS และยังไม่มี A record ของ `hn.pluakdaenghospital.cloud`)
 
+> **อัปเดต 28 ธ.ค. 2569 (v5.4) — ก่อน go-live:**
+> - **Cloud admin dashboard** (`/#/admin`) ใช้ **Google Authenticator** แทน admin key → ตั้ง `CLOUD_ADMIN_TOTP_SECRET` (สร้างด้วย `php artisan cloud:admin-totp`) · `CLOUD_ADMIN_KEY` เป็น legacy script header เท่านั้น
+> - **Intranet login** ใช้ **`hosdata.user` ของ HIMPRO ที่ 251** (`userlogin` + `npass` SHA-224; ตรวจ status/expire) — ผู้ใช้ HIMPRO ครั้งแรกจะถูกสร้าง staff_accounts (master → admin, อื่น → operator); บัญชี QFlow local เดิม (เช่น phartom) ยังใช้ได้
+> - **SMTP** เหลือใช้เฉพาะ email OTP ของพอร์ทัลขอ HN ออนไลน์ — ถ้ายังไม่มี credential ให้เลื่อน HN online ไปก่อน แต่ **กระดานคิว/QR tracking ใช้ได้ทันทีไม่ต้องมี SMTP**
+> - **QR ผู้ป่วยใช้ได้เฉพาะวันนัด (1 วัน)** ถึง 23:59:59 น. · ไม่ต้องใส่รหัส · เข้าผ่าน QR token เท่านั้น · ก่อน/หลังวันนัด = 404
+> - รายละเอียดเส้นทาง/ผลทวนทุกหน้า: [CURRENT_FLOW_AND_PAGE_AUDIT_TH.md](CURRENT_FLOW_AND_PAGE_AUDIT_TH.md)
+
 ## 1. เป้าหมาย / ผลลัพธ์
 
 เปิดหน้าเว็บสาธารณะให้ประชาชนและญาติเห็น **สถานะคิววันนี้ของทุกจุดบริการที่โรงพยาบาลเลือกเปิดเผย** ได้จากมือถือหรือจอทีวี โดยไม่ต้องล็อกอิน
@@ -64,7 +71,7 @@
 | Hostinger VPS | Public IP, SSH user/key (แนะนำ key), port, OS/แผงควบคุม, firewall, PHP/MySQL ที่มี | ผู้ดูแล VPS |
 | DNS | สร้าง A record `hn.pluakdaenghospital.cloud` → IP ของ Hostinger VPS (TTL 300) · ปัจจุบัน `pluakdaenghospital.cloud` ชี้ 187.52.117.39 — **ต้องยืนยันว่าเป็น Hostinger เครื่องที่จะใช้หรือไม่** | ผู้ดูแลโดเมน |
 | Domain อีกทางเลือก | ถ้าจะใช้ subdomain อื่น เช่น `queue.pluakdaenghospital.cloud` ต้องตกลงชื่อและแก้ `APP_URL`, `CLOUD_API_URL`, `CLOUD_PUBLIC_URL` ให้ตรงกัน | โรงพยาบาล + dev |
-| SMTP | host/port/user/password/from สำหรับ OTP และอีเมล (ใช้ร่วมกับ cloud ที่มีอยู่) | ผู้ดูแลอีเมล |
+| SMTP | host/port/user/password/from สำหรับ OTP ของพอร์ทัล HN ออนไลน์ (ไม่ใช้กับ admin — admin ใช้ Google Authenticator; ถ้ายังไม่มีให้เลื่อนเฉพาะฟีเจอร์ HN online) | ผู้ดูแลอีเมล |
 | ฐานข้อมูล | MySQL database + user เฉพาะ cloud (เช่น `pdhhn_cloud_db`) | ผู้ดูแล VPS |
 | จุดที่แสดงบนกระดาน | อนุมัติรายชื่อจุด (เริ่มต้น REG เท่านั้น) · **ห้ามเปิดจุดที่เปิดเผยอาการ/การรักษา เช่น คลินิกเฉพาะโรค** เว้นแต่ผ่านการประเมิน PDPA | เวชระเบียน + IT |
 | ช่วงเวลา go-live | วัน/เวลา + ช่วงทดลองก่อนเปิดประชาชน (แนะนำ 1–2 วัน ทดลองกับ REG) | ผู้บริหาร/เวชระเบียน |
@@ -95,7 +102,9 @@
   APP_ENV=production  APP_DEBUG=false  APP_URL=https://hn.pluakdaenghospital.cloud
   CLOUD_PUBLIC_ENABLED=true  CLOUD_SYNC_ENABLED=true  CLOUD_BOARD_ENABLED=true
   CLOUD_OTP_MOCK=false  EMAIL_LIVE_SEND_ENABLED=true  MAIL_*=…
-  SYNC_SHARED_KEY=<สุ่ม ≥32 ตัวอักษร>  CLOUD_ADMIN_KEY=<อีกค่าหนึ่ง>
+  SYNC_SHARED_KEY=<สุ่ม ≥32 ตัวอักษร>
+  CLOUD_ADMIN_TOTP_SECRET=<จาก php artisan cloud:admin-totp>
+  CLOUD_ADMIN_SESSION_MINUTES=480
   SESSION_SECURE_COOKIE=true
   ```
 - `php artisan config:cache && php artisan route:cache` ; `curl …/api/v1/health` = 200
@@ -149,7 +158,8 @@
 | `CLOUD_SYNC_ENABLED` | `true` (เปิด `/api/v1/sync/exchange`) |
 | `CLOUD_BOARD_ENABLED` | `true` (สวิตช์ปิดกระดานคิวอย่างเดียว) |
 | `SYNC_SHARED_KEY` | ค่าเดียวกับ 240, สุ่ม ≥32 ตัวอักษร |
-| `CLOUD_ADMIN_KEY` | คนละค่ากับ SYNC |
+| `CLOUD_ADMIN_TOTP_SECRET` | Google Authenticator ของ admin (ไม่ใช่รหัสผ่าน) — `php artisan cloud:admin-totp` · `CLOUD_ADMIN_SESSION_MINUTES=480` |
+| `CLOUD_ADMIN_KEY` | ไม่ต้อง 설정 (legacy header สำหรับ script ที่มีอยู่เท่านั้น) |
 | `CLOUD_OTP_MOCK` | `false` · `EMAIL_LIVE_SEND_ENABLED=true` + `MAIL_*` |
 | `SESSION_SECURE_COOKIE` | `true` |
 
@@ -190,7 +200,7 @@
 - ความเสี่ยง residual: หมายเลขคิวในคลินิกขนาดเล็กหรือคลินิกเฉพาะโรคอาจทำให้เดาตัวบุคคลได้ → **ต้อง opt-in รายจุด** และหลีกเลี่ยงคลินิกอ่อนไหว
 - หน้าเว็บมีข้อความ “แสดงเฉพาะหมายเลขคิวและจำนวนคิว ไม่มีชื่อหรือ HN”
 - ควรมีประกาศโรงพยาบาลเรื่องวัตถุประสงค์/ระยะเวลาเก็บ; `queue_boards` เก็บ snapshot ล่าสุดเท่านั้น (แทนที่ทุกครั้ง, ไม่เก็บประวัติ)
-- จำกัด `CLOUD_ADMIN_KEY`/`SYNC_SHARED_KEY`; ห้าม commit `.env`; จำกัดสิทธิ์ DB
+- จำกัด `CLOUD_ADMIN_TOTP_SECRET`/`SYNC_SHARED_KEY`; ห้าม commit `.env`; จำกัดสิทธิ์ DB · intranet ใช้บัญชี HIMPRO (hosdata.user) และ role/point ใน staff_accounts
 - หากมีข้อร้องเรียน/ต้องปิด: ใช้ `CLOUD_BOARD_ENABLED=false` ได้ทันทีโดยไม่กระทบพอร์ทัล HN
 
 ## 9. การติดตาม / ปฏิบัติการ
@@ -238,7 +248,7 @@
 
 1. Hostinger VPS public IP + SSH credential (user/key หรือ password) · OS/แผงควบคุม
 2. `hn.pluakdaenghospital.cloud` DNS A record → IP ใด (ต้องเป็น Hostinger VPS เครื่องเดียวกับ cloud)
-3. SMTP credential + email from
+3. Google Authenticator ของ admin (สร้าง secret เองได้ด้วย `php artisan cloud:admin-totp`) + SMTP credential เฉพาะถ้าจะเปิด HN online
 4. รายชื่อจุดบริการที่อนุมัติให้แสดง (มีเพียง REG ตอนนี้) + ผู้อนุมัติ PDPA
 5. วัน/เวลาทดลองและ go-live
 6. ต้องการให้ embed iframe ในเว็บไซต์/LINE หรือให้ประชาชนเปิดลิงก์โดยตรง

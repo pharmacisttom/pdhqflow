@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\HimproUserAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class StaffAuth
 {
@@ -64,12 +66,44 @@ class StaffAuth
 
         abort_if(RateLimiter::tooManyAttempts($key, 5), 429, 'กรุณารอ 5 นาทีแล้วลองใหม่');
         $user = DB::table('staff_accounts')->where('username', $name)->first();
-        if (! $user || ! $user->active || ! Hash::check($data['password'], $user->password)) {
+
+        // Intranet staff use the original HIMPRO login (hosdata.user on 251,
+        // read-only). Accounts without a HIMPRO user row keep the local QFlow
+        // password fallback so the existing admin account still works.
+        $himpro = null;
+        if (config('flow.live') && config('flow.read') && ! app()->environment('testing')) {
+            $himpro = app(HimproUserAuth::class)->find($name);
+        }
+        $matched = false;
+        if ($himpro !== null) {
+            $auth = app(HimproUserAuth::class);
+            $matched = $auth->usable($himpro) && $auth->verify($himpro, $data['password']);
+        } elseif ($user && $user->active && Hash::check($data['password'], $user->password)) {
+            $matched = true;
+        }
+
+        if (! $matched) {
             RateLimiter::hit($key, 300);
             self::log('password_failed', $user?->id);
             abort(401, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือบัญชีถูกระงับ');
         }
         RateLimiter::clear($key);
+
+        if (! $user) {
+            // First HIMPRO login: create the QFlow authorisation row. HIMPRO
+            // master users become admin; other HIMPRO users start as operator
+            // (an admin can restrict their point in Manage staff).
+            $id = DB::table('staff_accounts')->insertGetId([
+                'username' => $name,
+                'password' => Hash::make(Str::random(64)),
+                'role' => ((int) ($himpro['master'] ?? 0) === 1) ? 'admin' : 'operator',
+                'point' => null, 'active' => true, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            self::log('himpro_provisioned', $id);
+            $user = DB::table('staff_accounts')->where('id', $id)->first();
+        }
+        abort_if(! $user || ! $user->active, 401, 'บัญชีถูกระงับ');
+
         $r->session()->invalidate();
         $r->session()->regenerateToken();
         session(['staff_id' => $user->id, 'actor' => $user->username, 'revision' => $user->revision, 'started' => time(), 'activity' => time()]);

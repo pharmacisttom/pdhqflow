@@ -10,8 +10,14 @@ return [
     // Falls back to the old LOCAL_BRIDGE_KEY so existing local simulations keep working.
     'key' => env('SYNC_SHARED_KEY') ?: env('LOCAL_BRIDGE_KEY'),
 
-    // Separate secret for GET /api/v1/admin/dashboard. Empty = use flow.key.
+    // Optional legacy key for scripts (X-Cloud-Admin-Key). Empty = disabled.
+    // The browser dashboard signs in with Google Authenticator below.
     'admin_key' => env('CLOUD_ADMIN_KEY'),
+
+    // Google Authenticator (TOTP) for the VPS admin dashboard. Generate with
+    // `php artisan cloud:admin-totp` and add the code to the authenticator app.
+    'admin_totp_secret' => env('CLOUD_ADMIN_TOTP_SECRET', ''),
+    'admin_session_minutes' => (int) env('CLOUD_ADMIN_SESSION_MINUTES', 480),
 
     // Local loopback simulation only (HTTP localhost + signing allowed).
     'mock' => env('LOCAL_BRIDGE_ENABLED', false),

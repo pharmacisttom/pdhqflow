@@ -141,7 +141,7 @@ class BookingWorkflowTest extends TestCase
 
         $journey = DB::table('patient_journeys')->where('id', $row['journey'])->first();
         $this->assertSame($this->tomorrow, $journey->date);
-        $this->assertGreaterThan(strtotime($this->tomorrow.' 23:59:59'), (int) $journey->expires);
+        $this->assertSame(\Illuminate\Support\Carbon::parse($this->tomorrow.' 23:59:59', 'Asia/Bangkok')->timestamp, (int) $journey->expires);
 
         // Same HN, same date again is refused even if another slot is free.
         $this->book(['date' => $this->tomorrow, 'slot_id' => $slots[1]['id']])->assertConflict();
@@ -499,6 +499,13 @@ class BookingWorkflowTest extends TestCase
 
         $this->postJson(self::API.'tickets/'.$row['id'].'/revoke', ['version' => $received['version'], 'reason' => 'lost'])->assertOk();
         $this->getJson('/api/v1/track/'.$token)->assertNotFound();
+    }
+
+    public function test_tracking_link_is_only_valid_on_the_service_date(): void
+    {
+        $row = $this->book(['date' => $this->tomorrow])->assertOk()->json();
+        $sheet = $this->postJson(self::API.'tickets/'.$row['id'].'/print', ['version' => $row['version']])->assertOk()->json();
+        $this->getJson('/api/v1/track/'.$sheet['token'])->assertNotFound();
     }
 
     public function test_bulk_slots_open_selected_weekdays_and_skip_overlaps(): void

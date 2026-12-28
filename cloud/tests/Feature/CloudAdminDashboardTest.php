@@ -15,7 +15,7 @@ class CloudAdminDashboardTest extends TestCase
     public function test_cloud_admin_dashboard_requires_key_and_returns_aggregates(): void
     {
         $adminKey = str_repeat('a', 32);
-        config(['flow.key' => $adminKey]);
+        config(['flow.admin_key' => $adminKey]);
 
         $this->getJson('/api/v1/admin/dashboard')->assertForbidden();
         $this->getJson('/api/v1/admin/dashboard', ['X-Cloud-Admin-Key' => str_repeat('b', 32)])->assertForbidden();

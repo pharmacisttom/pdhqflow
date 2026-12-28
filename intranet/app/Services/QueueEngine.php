@@ -71,10 +71,10 @@ class QueueEngine
             ->orderByDesc('t.priority')->orderBy('t.checked_in_at')->orderBy('t.id');
     }
 
-    /** The QR stays valid through the booked appointment day, not just 24h after booking. */
+    /** The QR is valid only on the booked service day (until 23:59:59 Asia/Bangkok). */
     public function expiresFor(string $date): int
     {
-        return Carbon::createFromFormat('Y-m-d', $date, 'Asia/Bangkok')->addDay()->endOfDay()->timestamp;
+        return Carbon::createFromFormat('Y-m-d', $date, 'Asia/Bangkok')->endOfDay()->timestamp;
     }
 
     /** Slot left for booking: open, covers the date, still ahead for today, and has capacity. */
@@ -304,6 +304,7 @@ class QueueEngine
             ->orderByDesc('called_at')->orderByDesc('id')->value('number');
         Bus::emit($type, $j->id, $j->version, [
             'hash' => $j->hash, 'expires' => $j->expires, 'number' => $row->number, 'start' => $row->start, 'end' => $row->end,
+            'date' => $row->date,
             'point' => $row->point, 'location' => $row->location ?? null, 'room' => $row->room, 'state' => $row->state, 'ahead' => $ahead === false ? null : $ahead,
             'called' => $called, 'revoked' => (bool) $j->revoked,
             'his_queue' => $row->his_queue ?? null, 'his_status' => $row->his_status ?? null,

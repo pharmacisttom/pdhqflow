@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CloudAdminController;
+use App\Http\Controllers\CloudAdminAuthController;
 use App\Http\Controllers\PublicBoardController;
 use App\Services\Bus;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -30,12 +31,15 @@ Route::prefix('api/v1')->group(function () {
         abort_unless($row, 404);
         $data = json_decode($row->snapshot, true);
         abort_if($data['revoked'] || $data['expires'] <= time(), 404);
+        abort_unless(($data['date'] ?? null) === now('Asia/Bangkok')->toDateString(), 404, 'ลิงก์นี้ใช้ได้เฉพาะวันนัด');
         unset($data['hash'],$data['revoked']);
 
         return $data + ['updated' => $row->stamp];
     })->middleware('throttle:60,1');
 
     Route::get('admin/dashboard', [CloudAdminController::class, 'dashboard'])->middleware('throttle:30,1');
+    Route::post('admin/login', [CloudAdminAuthController::class, 'login'])->middleware('throttle:30,1');
+    Route::post('admin/logout', [CloudAdminAuthController::class, 'logout'])->middleware('throttle:60,1');
 
     // HMAC-signed pull/push used by the 240 intranet (no browser session, no CSRF).
     Route::post('sync/exchange', [Bus::class, 'exchange'])

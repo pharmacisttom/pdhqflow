@@ -125,7 +125,7 @@
     try {
       var res = await fetch(endpoint + '/' + token, {headers: {Accept: 'application/json'}, cache: 'no-store'});
       if (!res.ok) {
-        if (res.status === 404) { showError('ลิงก์นี้หมดอายุ ถูกยกเลิก หรือไม่พบคิว กรุณาติดต่อเจ้าหน้าที่'); }
+      if (res.status === 404) { showError('ลิงก์นี้ใช้ได้เฉพาะวันนัด หรือหมดอายุ/ถูกยกเลิก กรุณาติดต่อเจ้าหน้าที่'); }
         else { showError('ยังไม่สามารถโหลดสถานะได้ กรุณาลองใหม่อีกครั้ง'); }
         return;
       }

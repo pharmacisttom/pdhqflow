@@ -387,14 +387,13 @@ export default function Cloud() {
   const adminMode = pathname === "/admin";
   const boardMode = pathname === "/board";
   const [adminKey, setAdminKey] = useState(
-    () => sessionStorage.getItem("pdh-cloud-admin") || "",
+    () => (sessionStorage.getItem("pdh-cloud-admin") === "1" ? "1" : ""),
   );
   const [adminInput, setAdminInput] = useState("");
   const adminDash = useQuery({
-    queryKey: ["cloud-admin", adminKey],
-    enabled: adminMode && adminKey.length >= 32,
-    queryFn: () =>
-      api("admin/dashboard", undefined, { "X-Cloud-Admin-Key": adminKey }),
+    queryKey: ["cloud-admin"],
+    enabled: adminMode,
+    queryFn: () => api("admin/dashboard"),
     retry: false,
     refetchInterval: 15000,
   });
@@ -661,36 +660,57 @@ export default function Cloud() {
               <ShieldCheck size={18} />
               {l("แดชบอร์ดผู้ดูแล Cloud", "Cloud Admin Dashboard")}
             </p>
-            {adminKey.length < 32 ? (
+            {!adminDash.isSuccess ? (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  const k = adminInput.trim();
-                  if (k.length < 32) {
+                  const k = adminInput.replace(/\D/g, "").slice(0, 6);
+                  if (k.length !== 6) {
                     toast.error(
                       l(
-                        "กรุณากรอกกุญแจผู้ดูแลอย่างน้อย 32 ตัวอักษร",
-                        "Admin key must be at least 32 characters",
+                        "กรุณากรอกรหัส 6 หลักจาก Google Authenticator",
+                        "Enter the 6-digit Google Authenticator code",
                       ),
                     );
                     return;
                   }
-                  sessionStorage.setItem("pdh-cloud-admin", k);
-                  setAdminKey(k);
+                  try {
+                    await api("admin/login", { code: k });
+                    setAdminInput("");
+                    await adminDash.refetch();
+                  } catch (err) {
+                    toast.error(
+                      err instanceof Error
+                        ? err.message
+                        : l("รหัสไม่ถูกต้อง", "Invalid code"),
+                    );
+                  }
                 }}
               >
+                <p>
+                  {l(
+                    "กรอกรหัส 6 หลักจากแอป Google Authenticator ของผู้ดูแล Cloud",
+                    "Enter the 6-digit code from the Cloud administrator's Google Authenticator app.",
+                  )}
+                </p>
                 <label>
-                  {l("กุญแจผู้ดูแล Cloud", "Cloud Admin Key")}
+                  {l("รหัส Google Authenticator", "Google Authenticator code")}
                   <input
-                    type="password"
                     required
-                    minLength={32}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
                     value={adminInput}
-                    onChange={(e) => setAdminInput(e.target.value)}
+                    onChange={(e) =>
+                      setAdminInput(
+                        e.target.value.replace(/\D/g, "").slice(0, 6),
+                      )
+                    }
                   />
                 </label>
                 <button className="cl-main" type="submit">
-                  {l("เข้าสู่แดชบอร์ด", "Open Dashboard")}
+                  {l("ยืนยันและเข้าสู่แดชบอร์ด", "Verify and open dashboard")}
                 </button>
               </form>
             ) : adminDash.isLoading ? (
@@ -764,9 +784,15 @@ export default function Cloud() {
                   </button>
                   <button
                     className="cl-lang"
-                    onClick={() => {
+                    onClick={async () => {
+                      try {
+                        await api("admin/logout", {});
+                      } catch {
+                        // ignore: the session may already be expired
+                      }
                       sessionStorage.removeItem("pdh-cloud-admin");
                       setAdminKey("");
+                      window.location.reload();
                     }}
                   >
                     {l("ออกจากโหมดผู้ดูแล", "Lock")}

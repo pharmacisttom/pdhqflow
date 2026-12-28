@@ -1,4 +1,17 @@
-# PDH QFlow v5.3 • สถานะล่าสุด (27 ธ.ค. 2569) — **กระดานคิวสาธารณะพร้อมขึ้น Hostinger VPS**
+# PDH QFlow v5.4 • สถานะล่าสุด (28 ธ.ค. 2569) — **Google Authenticator (VPS admin) + HIMPRO login (intranet) + QR ใช้ได้วันเดียว**
+
+## สิ่งที่ทำรอบ v5.4
+- **Cloud admin (`/#/admin`) เปลี่ยนจาก admin key → Google Authenticator (TOTP)**: `Totp` service, `POST /api/v1/admin/login` (ตรวจรหัส 6 หลัก + กันรหัสซ้ำ + session 8 ชม.), `admin/logout`, `CloudAdminController` รับ session หรือ legacy header · ตั้ง `CLOUD_ADMIN_TOTP_SECRET` (สร้างด้วย `php artisan cloud:admin-totp`) · หน้าจอ admin กรอกรหัส 6 หลัก
+- **Intranet login = บัญชี HIMPRO (`hosdata.user` 251)**: `HimproUserAuth` ตรวจ `userlogin` + `npass` (SHA-224) + legacy password fields + `status PASS1/PASS2` + `expire` · ครั้งแรกสร้าง `staff_accounts` (master=1 → admin, อื่น ๆ → operator) · บัญชี QFlow local เดิม (phartom) ยังใช้ได้ · หน้า login แจ้ง “ชื่อผู้ใช้และรหัสผ่าน HIMPRO”
+- **QR ผู้ป่วยใช้ได้ 1 วัน (เฉพาะวันนัด)**: `expiresFor(date)` = 23:59:59 ของวันนัด (ไม่บวกวัน), `/api/v1/track/{token}` + cloud `/api/v1/public/journey` บังคับ `date == วันนี้` · ไม่มีช่องกรอกรหัส/HN · ข้อความใบนำทาง/หน้า track ระบุชัด · publish payload มี `date`
+- **เส้นทางปัจจุบัน + ผลทวนทุกหน้า**: [docs/CURRENT_FLOW_AND_PAGE_AUDIT_TH.md](docs/CURRENT_FLOW_AND_PAGE_AUDIT_TH.md) — flow diagram, page inventory intranet/cloud, checklist, gaps
+- **อัปเดตแผน Hostinger**: `docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md` (Google Auth, HIMPRO login, SMTP เฉพาะ HN online, QR 1 วัน)
+- **tests**: intranet **56 / 865** · cloud **19 / 127** (เพิ่ม HimproUserAuthTest, AdminTotpTest, 1-day token tests)
+- **ยังขึ้นวันนี้ไม่ได้**: ไม่มี SSH credential ของ Hostinger VPS และ DNS `hn.pluakdaenghospital.cloud` ยัง NXDOMAIN (A record ยังไม่สร้าง) · ต้องได้ access จากผู้ดูแลก่อน
+
+---
+
+# PDH QFlow v5.3 • สถานะ (27 ธ.ค. 2569) — **กระดานคิวสาธารณะพร้อมขึ้น Hostinger VPS**
 
 ## สิ่งที่ทำรอบ v5.3
 - **หน้า `#/board`** บน cloud (responsive, ไทย/อังกฤษ, refresh 15 วินาที) — ต่อจุดบริการแสดง กำลังเรียก / กำลังให้บริการ / คิวรอ / จำนวนคิว / เสร็จสิ้นวันนี้ (+ คิว HIS)

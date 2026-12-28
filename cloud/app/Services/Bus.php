@@ -91,6 +91,7 @@ class Bus
         $safe = Validator::make($p, [
             'hash' => 'required|string|size:64', 'number' => 'required|string|max:40', 'point' => 'required|string|max:30', 'location' => 'nullable|string|max:100', 'room' => 'nullable|string|max:100',
             'start' => 'nullable|string', 'end' => 'nullable|string', 'expires' => 'required|integer', 'state' => 'required|string|max:40',
+            'date' => 'nullable|date_format:Y-m-d',
             'called' => 'nullable|string|max:40', 'ahead' => 'nullable|integer|min:0', 'revoked' => 'required|boolean',
             'his_queue' => 'nullable|integer|min:1', 'his_status' => 'nullable|string|max:20',
             'his_oqueue_status' => 'nullable|string|max:10',

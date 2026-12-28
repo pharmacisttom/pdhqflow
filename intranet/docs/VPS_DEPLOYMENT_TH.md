@@ -161,6 +161,17 @@ CLOUD_SYNC_ENABLED=true
 - Rollback เร็ว: `CLOUD_BOARD_ENABLED=false` → `php artisan config:cache` (board 503, cloud อื่นทำงานต่อ)
 - เทสต์: cloud 16/116 · intranet 52/838 · หลักฐาน UI `evidence-v5/35…36-public-queue-board-*.png`
 
+## 5.3 Login หลังอัปเดต v5.4
+
+- **Cloud admin** `/#/admin`: ใช้ **Google Authenticator** — สร้าง secret ด้วย `php artisan cloud:admin-totp` → ใส่ `CLOUD_ADMIN_TOTP_SECRET=` ใน cloud `.env` → `php artisan config:cache` → สแกน/เพิ่ม setup key ในแอป Google Authenticator → กรอกรหัส 6 หลักที่ `/#/admin`
+  - `CLOUD_ADMIN_SESSION_MINUTES=480` (ค่าเริ่มต้น 8 ชม.) · กันใช้รหัสซ้ำ · `POST /api/v1/admin/login`, `admin/logout`
+  - `CLOUD_ADMIN_KEY` ไม่ต้องตั้ง — ถ้าตั้งไว้จะใช้เป็น header `X-Cloud-Admin-Key` สำหรับ script เท่านั้น
+- **Intranet**: ใช้บัญชี **HIMPRO** จาก 251 `hosdata.user` (`userlogin` + `npass` = SHA-224 hex; เช็ค `status`/`expire`) · ครั้งแรกจะสร้าง `staff_accounts` ให้ (`master=1` → admin, อื่น ๆ → operator; admin ไปกำหนด point/สิทธิ์เพิ่มได้) · บัญชี QFlow local เดิมที่ไม่มีใน HIMPRO (เช่น `phartom`) ยังใช้รหัสเดิมได้
+- ถ้าล็อกอิน HIMPRO ไม่ผ่านให้ตรวจ: username ตัวพิมพ์เล็ก/ใหญ่, รหัสผ่านเดียวกับ HIMPRO, `status=PASS1/PASS2`, `expire` ไม่หมดอายุ, และ 251 reachable จาก 240
+- **QR ผู้ป่วย**: ใช้ได้เฉพาะวันนัดจนถึง 23:59:59 น. — `expiresFor(date)=endOfDay(date)` + `/api/v1/track`, `/api/v1/public/journey` ตรวจ `date == วันนี้` · ไม่มีช่องกรอกรหัส/HN
+- **SMTP** ยังจำเป็นเฉพาะ OTP ของพอร์ทัล HN ออนไลน์ (ไม่เกี่ยวกับ admin login)
+- รายละเอียดทุกหน้า/เส้นทาง: [CURRENT_FLOW_AND_PAGE_AUDIT_TH.md](CURRENT_FLOW_AND_PAGE_AUDIT_TH.md)
+
 ## 7. ไฟล์ที่เกี่ยวข้อง
 
 | ไฟล์ | หน้าที่ |

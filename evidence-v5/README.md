@@ -69,4 +69,11 @@ E2E: cloud submit (mock OTP) → `flow:sync` → reviews pending → approve →
 
 E2E local: เปิด cloud public + intranet sync ชั่วคราว → `flow:sync` emit `PUBLIC_QUEUE_BOARD_UPDATED` → cloud `/api/v1/public/board` 200 (REG, counts 0) → เติมตัวเลขสมมติผ่าน `Bus::consume` (REG-103…110) → Playwright ตรวจข้อความ + ไม่มี console error · หลังทดสอบคืน `.env`, ลบ `queue_boards` และ cache `public_board.hash/version` แล้ว · ไม่ได้ deploy Hostinger จริง
 
-`intranet-tests.txt` = `OK (52 tests, 838 assertions)` · `cloud-tests.txt` = `OK (16 tests, 116 assertions)`
+**ส่วนที่ 7 — v5.4 auth + QR 1 วัน (tests เท่านั้น ไม่มีภาพใหม่):**
+
+- `HimproUserAuthTest` — ตรวจ `hosdata.user.userlogin` + `npass` SHA-224, legacy password, status/expire; first HIMPRO login auto-provision `staff_accounts` (master=admin); local QFlow account ยังใช้ได้
+- `AdminTotpTest` — cloud `/#/admin` ใช้ Google Authenticator: login 6 หลัก → dashboard 200, รหัสซ้ำ 409, logout → 403, secret ไม่ถูกส่งกลับ
+- `ProjectionTest` / `BookingWorkflowTest` — QR/ลิงก์ใช้ได้เฉพาะวันนัด (ก่อน/หลังวันนัด 404), expiry = 23:59:59 ของวันนัด
+- หน้า/เส้นทางปัจจุบัน + ผลทวนทุกหน้า: `docs/CURRENT_FLOW_AND_PAGE_AUDIT_TH.md`
+
+`intranet-tests.txt` = `OK (56 tests, 865 assertions)` · `cloud-tests.txt` = `OK (19 tests, 127 assertions)`

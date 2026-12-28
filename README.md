@@ -12,3 +12,5 @@
 **v5.3 — กระดานคิวสาธารณะ:** `https://hn.pluakdaenghospital.cloud/#/board` แสดงสถานะคิวทุกจุดที่เลือก (`service_points.public_board=true`, เริ่มต้น REG) โดยไม่มีชื่อ/HN · sync ผ่าน `flow:sync` ทุกนาที · ปิดฉุกเฉิน `CLOUD_BOARD_ENABLED=false` · ยังไม่ deploy จริง ดู [แผน Hostinger VPS](docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md)
 
 **เตรียมขึ้น internet (v5.1):** cloud พร้อมเปิดด้วย `CLOUD_PUBLIC_ENABLED=true` + OTP ทางอีเมลจริง + sync HTTPS/HMAC + หน้าคำขอ HN ออนไลน์ (live) — ยังไม่ได้ deploy จริง (ต้องมี SSH + DNS `hn.pluakdaenghospital.cloud`) ทำตาม [docs/VPS_DEPLOYMENT_TH.md](docs/VPS_DEPLOYMENT_TH.md)
+
+**v5.4 — Google Authenticator (cloud admin) · HIMPRO login (intranet) · QR ใช้ได้วันเดียว · เส้นทางปัจจุบัน:** หน้า cloud `#/admin` ใช้รหัส 6 หลัก Google Authenticator (`CLOUD_ADMIN_TOTP_SECRET`); intranet login ใช้ `hosdata.user` (251) `userlogin`+`npass`; QR ผู้ป่วยใช้ได้เฉพาะวันนัดถึง 23:59 น. ไม่ต้องใส่รหัส · ดู [เส้นทางปัจจุบัน + ผลทวนทุกหน้า](docs/CURRENT_FLOW_AND_PAGE_AUDIT_TH.md) และ [แผน Hostinger](docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md)
