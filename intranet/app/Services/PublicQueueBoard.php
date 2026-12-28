@@ -103,7 +103,11 @@ final class PublicQueueBoard
             return false;
         }
         $board = $this->build();
-        $hash = hash('sha256', json_encode($board, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        // generated_at changes every run; exclude it from the change fingerprint
+        // so an unchanged board is not re-sent every minute.
+        $fingerprint = $board;
+        unset($fingerprint['generated_at']);
+        $hash = hash('sha256', json_encode($fingerprint, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         $last = (string) Cache::get('public_board.hash', '');
         if ($last !== '' && hash_equals($last, $hash)) {
             return false;
