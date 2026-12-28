@@ -27,3 +27,5 @@
 **อัปเดต 28 ธ.ค. 11:10 — วันที่แบบ พ.ศ. ฝั่งผู้ป่วย:** ฟอร์มวันเกิดเลือก วัน/เดือน/ปี พ.ศ. · หน้า review/board/QR journey แสดง พ.ศ. · ต้อง Ctrl+F5 — [THAI_DATE_BE_2026-12-28_TH.md](docs/THAI_DATE_BE_2026-12-28_TH.md)
 
 **อัปเดต 28 ธ.ค. 11:20 — ผู้บันทึกต้องเป็น `hosdata.user.username`:** `Session actor` → ชื่อที่แสดงจาก hosdata.user (เช่น ภก.จัตุพล กันทะมูล) · `opd.opd.reguser` และ audit 240 ใช้ชื่อเดียวกัน · แก้คิวทดสอบเดิมแล้ว — [RECORDER_NAME_WRITEBACK_2026-12-28_TH.md](docs/RECORDER_NAME_WRITEBACK_2026-12-28_TH.md)
+
+**อัปเดต 28 ธ.ค. 14:05 — ปรับ CSS ใบนำทาง A5:** typography/margins/QR overflow · A5 1 หน้า พอดี · ช่อง “บันทึกเจ้าหน้าที่” ขยาย — [NAVIGATION_SHEET_LAYOUT_2026-12-28_TH.md](docs/NAVIGATION_SHEET_LAYOUT_2026-12-28_TH.md)

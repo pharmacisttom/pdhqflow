@@ -2587,7 +2587,7 @@ function NavigationSheet({
             <span>{dateThai(t.date)}</span>
           </header>
           <h1>ใบนำทางผู้ป่วย</h1>
-          <div>
+          <div className="sf-slip-patient">
             วันที่รับบริการ {dateThai(t.date)}
             <br />
             ชื่อ <b>{t.name}</b>
@@ -2611,7 +2611,7 @@ function NavigationSheet({
                 .join(" · ")}
             </div>
           </div>
-          <p>
+          <p className="sf-guide">
             กรุณามาตามวันและช่วงเวลาที่กำหนด · สแกน QR เพื่อติดตามสถานะคิวก่อนมาถึงได้ ·
             นำใบนี้มาให้เจ้าหน้าที่สแกน QR ที่จุด “รับเข้าคิว” โดยไม่ต้องยื่นบัตรก่อน ·
             เจ้าหน้าที่จะตรวจสอบข้อมูลกับ HIMPRO และออกคิว HIS ให้

@@ -679,6 +679,8 @@ body {
   width: 148mm;
   min-height: 210mm;
   padding: 8mm;
+  display: flex;
+  flex-direction: column;
   color: black;
   background: white;
   box-sizing: border-box;
@@ -705,51 +707,92 @@ body {
   color: black;
 }
 .sf-paper h1 {
-  font-size: 20pt;
-  margin: 3mm 0;
+  font-size: 19pt;
+  line-height: 1.15;
+  margin: 2.5mm 0 2mm;
 }
 .sf-paper p {
   margin: 2mm 0;
+}
+.sf-paper .sf-slip-patient {
+  font-size: 10.5pt;
+  line-height: 1.55;
+}
+.sf-paper .sf-guide {
+  font-size: 10pt;
+  line-height: 1.5;
+  margin: 2mm 0 1mm;
+}
+.sf-paper h3 {
+  font-size: 10.5pt;
+  margin: 1.5mm 0 0.5mm;
 }
 .sf-slip {
   border: 1pt solid;
   border-radius: 3mm;
   text-align: center;
-  padding: 3mm;
-  margin-top: 2mm;
+  padding: 2.6mm;
+  margin-top: 1.5mm;
 }
 .sf-slip strong {
   font:
-    700 34pt/1.1 Sarabun,
+    700 31pt/1.05 Sarabun,
     sans-serif;
   display: block;
 }
 .sf-slip b {
-  font-size: 18pt;
+  display: block;
+  font-size: 16.5pt;
+  line-height: 1.3;
+  margin: 0.4mm 0;
+}
+.sf-slip > div {
+  font-size: 9.7pt;
 }
 .sf-steps {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1mm 3mm;
-  margin: 2mm 0;
+  gap: 0.6mm 3mm;
+  margin: 1mm 0;
+  font-size: 9.6pt;
+  line-height: 1.55;
 }
 .sf-note {
   border: 1px dashed;
   padding: 2mm;
-  height: 18mm;
-  font-size: 10pt;
+  flex: 1 1 auto;
+  min-height: 15mm;
+  font-size: 8.7pt;
 }
 .sf-qr {
   display: flex;
   align-items: center;
-  gap: 5mm;
+  gap: 4mm;
   margin: 2mm 0;
+  padding-bottom: 2mm;
   border-bottom: 1px solid;
 }
 .sf-qr svg {
-  width: 30mm;
-  height: 30mm;
+  width: 27mm;
+  height: 27mm;
   flex: none;
+}
+.sf-qr > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 9.3pt;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.sf-qr > div b {
+  font-size: 9.8pt;
+}
+.sf-paper footer {
+  margin-top: auto;
+  padding-top: 1.6mm;
+  border-top: 1px solid;
+  font-size: 8.5pt;
+  line-height: 1.45;
 }
 @media (min-width: 961px) {
   .sf-narrow {
@@ -877,7 +920,7 @@ body {
 @media print {
   @page {
     size: A5 portrait;
-    margin: 8mm;
+    margin: 0;
   }
   html,
   body,
@@ -908,6 +951,46 @@ body {
   .sf-login,
   .sf-tv {
     display: none !important;
+  }
+  /* Keep the printable padding inside the paper. Some print preview/driver
+     combinations ignore @page margins; padding on the paper keeps every edge
+     readable (the earlier print rule reset padding to 0, clipping the right
+     edge of the QR description and the title). */
+  html,
+  body {
+    width: 148mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .sf .sf-paper-view {
+    width: 148mm !important;
+    max-width: 148mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+  .sf .sf-paper {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 148mm !important;
+    max-width: 148mm !important;
+    min-height: 210mm !important;
+    padding: 7mm 8mm 6mm !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .sf .sf-paper > * {
+    flex-shrink: 0;
+    break-inside: avoid;
+  }
+  .sf .sf-paper footer {
+    margin-top: auto !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 
