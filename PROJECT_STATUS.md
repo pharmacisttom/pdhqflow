@@ -1,5 +1,7 @@
 # PDH QFlow v5.5 • **LIVE บน Hostinger VPS — 28 ธ.ค. 2569 09:50 น.**
 
+> **อัปเดต 10:30 น. — เปิดเขียนกลับ “ลงทะเบียนตรวจ” 254 แล้ว:** `HIMPRO_VISIT_WRITE_ENABLED=true` + `HIMPRO_QUEUE_WRITE_ENABLED=true` + allocator/codes/mapping ครบ · `writeEnabled=true`, `missing=[]` · dry-run 254 (rollback) สำเร็จ (frequency 1, queue 268, scrqueue 95) · ดู [VISIT_WRITE_ENABLED_2026-12-28_TH.md](docs/VISIT_WRITE_ENABLED_2026-12-28_TH.md)
+
 - URL: **https://hn.pluakdaenghospital.cloud/** · กระดานคิว **https://hn.pluakdaenghospital.cloud/#/board** · admin **/#/admin** (Google Authenticator)
 - deploy `cloud` ที่ `/var/www/pdhqflow/cloud` (Hostinger VPS 187.52.117.39, Ubuntu 24.04, PHP 8.4.26, Nginx 1.24, MySQL 8.0.46) · DNS A record + Let's Encrypt สำเร็จ
 - 240 ตั้ง `CLOUD_API_URL` / `SYNC_SHARED_KEY` / `CLOUD_SYNC_ENABLED=true` + Windows Task Scheduler `PDHQFlowFlowSync` ทุกนาที (Last Result 0) · board live `stale=false`

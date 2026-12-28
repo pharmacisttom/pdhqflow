@@ -110,13 +110,15 @@ final class Hospital
     {
         abort_unless(config('flow.live') && env('HIMPRO_WRITE_ENABLED', false), 503, 'ยังไม่เปิดสิทธิ์การเขียนข้อมูลไปยัง HIMPRO 254');
         $p = self::profile('254');
-        $db = new PDO("mysql:host={$p['host']};port={$p['port']};dbname=opd;charset=tis620", $p['username'], $p['password'], [
+        $db = new PDO("mysql:host={$p['host']};port={$p['port']};dbname=opd;charset=utf8mb4", $p['username'], $p['password'], [
             PDO::ATTR_TIMEOUT => 5,
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
-        $db->exec('SET NAMES tis620');
+        // Force utf8mb4: the 254 server keeps the client charset at tis620 despite
+        // the DSN and would otherwise truncate/garbled Thai patient names.
+        $db->exec('SET NAMES utf8mb4');
         $db->exec("SET time_zone = '+07:00'");
 
         return $db;

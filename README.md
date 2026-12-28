@@ -17,3 +17,5 @@
 **เตรียมขึ้น internet (v5.1):** cloud พร้อมเปิดด้วย `CLOUD_PUBLIC_ENABLED=true` + OTP ทางอีเมลจริง + sync HTTPS/HMAC + หน้าคำขอ HN ออนไลน์ (live) — ยังไม่ได้ deploy จริง (ต้องมี SSH + DNS `hn.pluakdaenghospital.cloud`) ทำตาม [docs/VPS_DEPLOYMENT_TH.md](docs/VPS_DEPLOYMENT_TH.md)
 
 **v5.4 — Google Authenticator (cloud admin) · HIMPRO login (intranet) · QR ใช้ได้วันเดียว · เส้นทางปัจจุบัน:** หน้า cloud `#/admin` ใช้รหัส 6 หลัก Google Authenticator (`CLOUD_ADMIN_TOTP_SECRET`); intranet login ใช้ `hosdata.user` (251) `userlogin`+`npass`; QR ผู้ป่วยใช้ได้เฉพาะวันนัดถึง 23:59 น. ไม่ต้องใส่รหัส · ดู [เส้นทางปัจจุบัน + ผลทวนทุกหน้า](docs/CURRENT_FLOW_AND_PAGE_AUDIT_TH.md) และ [แผน Hostinger](docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md)
+
+**อัปเดต 28 ธ.ค. 10:30 — เปิดเขียนกลับ 254 visit+queue:** กด “รับเข้าคิว” เขียน `opd.opd` + `opd.oqueue` (frequency/queue/scrqueue) → `his_status=confirmed` · รายละเอียด [VISIT_WRITE_ENABLED_2026-12-28_TH.md](docs/VISIT_WRITE_ENABLED_2026-12-28_TH.md)

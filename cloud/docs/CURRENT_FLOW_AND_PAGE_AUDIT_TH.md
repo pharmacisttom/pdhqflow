@@ -2,7 +2,9 @@
 
 > **อัปเดต 28 ธ.ค. 2569 ~09:50 — LIVE แล้ว** ที่ https://hn.pluakdaenghospital.cloud/ (ดู [DEPLOYMENT_2026-12-28_TH.md](DEPLOYMENT_2026-12-28_TH.md)) · `/api/v1/health` 200, `/api/v1/public/board` 200 (REG counts 0), `#/board` และ `#/admin` (Google Authenticator) ใช้งานได้ · 240 sync ผ่าน Task Scheduler ทุกนาที (Last Result 0)
 >
-> ยังค้าง: SMTP (HN online OTP), visit/queue 254 ยัง manual, UAT คิวจริง, backup รายวัน, ลบ sudoers ชั่วคราว
+> **อัปเดต 10:30 น.: เปิดเขียนกลับ visit+queue 254 แล้ว** (`opd.opd` + `opd.oqueue`) · readiness `write_enabled=true`, `missing=[]` · dry-run 254 (rollback) สำเร็จ · ดู [VISIT_WRITE_ENABLED_2026-12-28_TH.md](VISIT_WRITE_ENABLED_2026-12-28_TH.md)
+>
+> ยังค้าง: SMTP (HN online OTP), UAT คิวจริงกับ HIMPRO, backup รายวัน, ติดตามผลการเขียน 254 วันแรก
 
 ## 1. สิ่งที่เปลี่ยนในรอบนี้ (v5.4)
 

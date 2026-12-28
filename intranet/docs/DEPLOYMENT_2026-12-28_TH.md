@@ -2,6 +2,8 @@
 
 ## สถานะ: LIVE
 
+> **อัปเดต 10:30 น. — เปิดเขียนกลับ “ลงทะเบียนตรวจ” 254 แล้ว** (`HIMPRO_VISIT_WRITE_ENABLED=true` + `HIMPRO_QUEUE_WRITE_ENABLED=true`, allocator/codes/mapping ครบ, dry-run 254 rollback สำเร็จ) — ดู [VISIT_WRITE_ENABLED_2026-12-28_TH.md](VISIT_WRITE_ENABLED_2026-12-28_TH.md)
+
 - **Patient portal:** <https://hn.pluakdaenghospital.cloud/>
 - **กระดานคิวสาธารณะ:** <https://hn.pluakdaenghospital.cloud/#/board>
 - **Cloud admin (Google Authenticator):** <https://hn.pluakdaenghospital.cloud/#/admin>

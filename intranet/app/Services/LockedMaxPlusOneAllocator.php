@@ -36,9 +36,16 @@ final class LockedMaxPlusOneAllocator
         $stmt->execute([$context['regdate']]);
         $maxQueue = $stmt->fetchColumn();
 
+        // Screening queue per sendScrRoom (hosdata.get_opd_queue_all uses
+        // MAX(scrqueue)+1 per date + sendscrroom).
+        $scrStmt = $pdo->prepare("SELECT scrqueue FROM {$this->oqueueTable} WHERE regdate = ? AND sendscrroom = ? ORDER BY scrqueue DESC LIMIT 1".$lock);
+        $scrStmt->execute([$context['regdate'], (string) ($context['sendscrroom'] ?? '')]);
+        $maxScrQueue = $scrStmt->fetchColumn();
+
         return [
             'frequency' => ($maxFrequency === false ? 0 : (int) $maxFrequency) + 1,
             'queue' => ($maxQueue === false ? 0 : (int) $maxQueue) + 1,
+            'scrqueue' => ($maxScrQueue === false ? 0 : (int) $maxScrQueue) + 1,
         ];
     }
 }

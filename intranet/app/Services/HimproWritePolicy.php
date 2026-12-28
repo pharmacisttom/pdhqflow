@@ -20,7 +20,9 @@ final class HimproWritePolicy
 
     public const REQUIRED_CODES = ['status', 'oldnew', 'comein', 'typevisit', 'period_morning', 'period_afternoon', 'period_night'];
 
-    public const POINT_COLUMNS = ['roomcode', 'clinic', 'send_scr_room'];
+    // clinic is optional (blank = let screening assign the destination clinic, same
+    // as HIMPRO RegNewVisit which inserts clinic=''). roomcode + sendScrRoom are required.
+    public const POINT_COLUMNS = ['roomcode', 'send_scr_room'];
 
     public const ALLOCATORS = ['locked_max_plus_one'];
 

@@ -168,7 +168,7 @@ final class ReceptionService
                 'pcucode' => $facility,
                 'regdate' => $now->toDateString(),
                 'hn' => (string) $patient['hn'],
-                'timereg' => $now->format('H:i:s'),
+                'timereg' => $now->format('H:i'),
                 'timestart' => $now->format('H:i'),
                 'regperiod' => (string) config('himpro.codes.'.$period),
                 'regroom' => $point->roomcode,

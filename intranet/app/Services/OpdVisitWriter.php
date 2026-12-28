@@ -33,6 +33,7 @@ final class OpdVisitWriter
         private string $oqueueTable = 'opd.oqueue',
         ?callable $allocator = null,
         ?array $defaults = null,
+        private bool $dryRun = false,
     ) {
         $this->allocator = $allocator ?? new LockedMaxPlusOneAllocator($opdTable, $oqueueTable);
         $this->defaults = $defaults ?? (array) config('himpro.write.defaults', []);
@@ -82,7 +83,7 @@ final class OpdVisitWriter
         try {
             $allocated = ($this->allocator)($pdo, [
                 'facility' => $opd['pcucode'], 'regdate' => $opd['regdate'], 'hn' => $opd['hn'],
-                'regroom' => $opd['regroom'] ?? null,
+                'regroom' => $opd['regroom'] ?? null, 'sendscrroom' => $oqueue['sendscrroom'] ?? null,
             ]);
             $frequency = (int) ($allocated['frequency'] ?? 0);
             $queue = (int) ($allocated['queue'] ?? 0);
@@ -92,6 +93,10 @@ final class OpdVisitWriter
 
             $opdRow = $this->withDefaults('opd', ['frequency' => $frequency] + $opd);
             $oqueueRow = $this->withDefaults('oqueue', ['frequency' => $frequency, 'queue' => $queue] + $oqueue);
+            if (array_key_exists('scrqueue', $allocated)) {
+                // Screening queue (scrqueue) is per date + sendscrroom, not per room queue.
+                $oqueueRow['scrqueue'] = (int) $allocated['scrqueue'];
+            }
             $missing = $this->missing($opdRow, $oqueueRow);
             if ($missing) {
                 throw new RuntimeException('Missing HIMPRO columns: '.implode(', ', $missing));
@@ -99,10 +104,21 @@ final class OpdVisitWriter
 
             $this->insert($pdo, $this->opdTable, $opdRow);
             $this->insert($pdo, $this->oqueueTable, $oqueueRow);
+            if ($this->dryRun) {
+                $pdo->rollBack();
+
+                return [
+                    'frequency' => $frequency, 'queue' => $queue,
+                    'scrqueue' => (int) ($oqueueRow['scrqueue'] ?? 0),
+                    'target_ref' => sprintf('%s|%s|%s|%d|%d', $opd['pcucode'], $opd['regdate'], $opd['hn'], $frequency, $queue),
+                    'dry_run' => true,
+                ];
+            }
             $pdo->commit();
 
             return [
                 'frequency' => $frequency, 'queue' => $queue,
+                'scrqueue' => (int) ($oqueueRow['scrqueue'] ?? 0),
                 'target_ref' => sprintf('%s|%s|%s|%d|%d', $opd['pcucode'], $opd['regdate'], $opd['hn'], $frequency, $queue),
             ];
         } catch (Throwable $e) {

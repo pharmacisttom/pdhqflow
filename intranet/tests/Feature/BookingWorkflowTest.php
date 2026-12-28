@@ -307,7 +307,7 @@ class BookingWorkflowTest extends TestCase
         $this->assertSame(1, $visit['frequency']);
         $this->assertSame(SyntheticPatients::CARDID, $visit['cardid']);
         $this->assertSame('ผู้ทดสอบ สอง', $visit['fullname']);
-        $this->assertSame('08:00:00', $visit['timereg']);
+        $this->assertSame('08:00', $visit['timereg']);
         $this->assertSame('08:00', $visit['timestart']);
         $this->assertSame('M', $visit['regperiod']);
         $this->assertSame('REG01', $visit['regroom']);
