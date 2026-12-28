@@ -17,9 +17,9 @@
 | Web | Nginx 1.24.0 · PHP 8.4.26 FPM (`/run/php/php8.4-fpm.sock`) |
 | DB | MySQL 8.0.46 · database `pdhqflow_cloud` · user `pdhqflow_cloud`@localhost |
 | โค้ด | `/var/www/pdhqflow` (git clone `main` จาก <https://github.com/pharmacisttom/pdhqflow>) · app อยู่ `/var/www/pdhqflow/cloud` |
-| ผู้ใช้ deploy | `deploy` (SSH key เฉพาะ; ตั้ง sudo NOPASSWD ชั่วคราวที่ `/etc/sudoers.d/pdhqflow-deploy` — **ลบหลังเสร็จ** ตามข้อท้าย) |
+| ผู้ใช้ deploy | `deploy` (SSH key เฉพาะ; sudo NOPASSWD ชั่วคราว `/etc/sudoers.d/pdhqflow-deploy` ถูก**ลบแล้ว**หลัง deploy → `SUDO_REMOVED`) |
 | DNS | `hn.pluakdaenghospital.cloud` A → `187.52.117.39` TTL 300 (Hostinger DNS) |
-| TLS | Let's Encrypt ผ่าน `certbot --nginx -d hn.pluakdaenghospital.cloud` (auto-renew ตั้งแล้ว) |
+| TLS | Let's Encrypt ผ่าน `certbot --nginx -d hn.pluakdaenghospital.cloud` (auto-renew ตั้งแล้ว; `certbot renew --dry-run` ผ่าน) |
 | Nginx site | `/etc/nginx/sites-available/pdhqflow-cloud` → symlink ใน sites-enabled |
 
 ## ขั้นตอนที่ทำจริง
@@ -51,7 +51,7 @@
 - **Visit/queue 254:** ยังปิด (`HIMPRO_VISIT_WRITE_ENABLED=false`, `HIMPRO_QUEUE_WRITE_ENABLED=false`) — รับเข้าคิวยัง manual; HN→pt.pt เปิดอยู่
 - **ราคา/ข้อมูลจริง:** ยังไม่มีคิวใน DB → board counts = 0; เมื่อมีการออกคิว/รับเข้าคิว รอบ `flow:sync` ถัดไปจะอัปเดต
 - **ทดสอบกับคิวจริง**: ยังไม่ได้สร้างคิวทดสอบจริงบน 240; ต้อง UAT กับคิวแรกก่อนประกาศให้ประชาชนใช้
-- **sudo ชั่วคราว:** ควรลบ `/etc/sudoers.d/pdhqflow-deploy` หลัง deploy เสร็จ (คำสั่ง: `sudo rm /etc/sudoers.d/pdhqflow-deploy`) — แจ้งก่อนถ้าต้องการให้ลบตอนนี้
+- **sudo ชั่วคราว:** ลบ `/etc/sudoers.d/pdhqflow-deploy` แล้ว (28 ธ.ค. 2569) — deploy ใช้ SSH key ตามปกติ ไม่มี sudo
 - **Backup:** ควรตั้ง mysqldump รายวันของ `pdhqflow_cloud` + `qflow`; ยังไม่ได้ตั้งในรอบนี้
 - **Playwright live error log:** ไม่มี error (402/403 expected admin ข้าม)
 
