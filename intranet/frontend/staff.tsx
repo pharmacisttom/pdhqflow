@@ -1,3 +1,4 @@
+import HisMapping from "./HisMapping";
 import { Account, useStaffSession } from "./account";
 import { upcoming } from "./capacity";
 import {
@@ -20,11 +21,13 @@ import {
   ArrowRightLeft,
   BadgeCheck,
   BarChart3,
+  BookOpen,
   CalendarDays,
   Check,
   ChevronRight,
   Clock3,
   CloudCog,
+  Download,
   FolderSearch,
   Hospital,
   LayoutDashboard,
@@ -1142,6 +1145,8 @@ function Settings({
   const [point, set] = useState(""),
     [edit, choose] = useState<Point | Slot>(),
     [version, reset] = useState(0);
+  const [filter, setFilter] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
   const p = edit as Point | undefined,
     s = edit as Slot | undefined;
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -1181,10 +1186,11 @@ function Settings({
             }}
           />
         )}
+        {!slots && <div className="sf-map-search"><Search size={16}/><input type="search" aria-label="ค้นหาจุดบริการ" placeholder="ค้นหาชื่อ รหัส หรือห้องบริการ" value={filter} onChange={e=>setFilter(e.target.value)}/></div>}
         <div className="sf-list">
           {(slots
             ? board.slots.filter((x) => !point || x.point === point)
-            : board.points
+            : board.points.filter(x => [x.name,x.code,x.room].some(v=>String(v).toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())))
           ).map((item) => (
             <div className="sf-row" key={"id" in item ? item.id : item.code}>
               <div>
@@ -1210,6 +1216,7 @@ function Settings({
                 <button
                   onClick={() => {
                     choose(item);
+                    if (!slots) requestAnimationFrame(()=>{formRef.current?.scrollIntoView({behavior:"smooth",block:"start"});});
                     if ("point" in item) set(item.point);
                   }}
                 >
@@ -1225,7 +1232,7 @@ function Settings({
           {edit ? "แก้ไข" : "เพิ่ม"}
           {slots ? "ช่วงเวลา" : "จุดบริการ"}
         </h2>
-        <form
+        <form ref={formRef}
           key={version + ":" + (s?.id || p?.code || "new")}
           className="sf-form"
           onSubmit={submit}
@@ -1341,37 +1348,7 @@ function Settings({
                 คำอธิบาย
                 <input name="description" defaultValue={p?.description || ""} />
               </label>
-              <div className="sf-alert sf-warn">
-                การแมปจุดบริการ → HIMPRO 254 (ต้องยืนยันกับเจ้าของระบบก่อนเปิดเขียน)
-                · เว้นว่างได้แต่ “รับเข้าคิว” จะยังเป็นโหมดแมนนวล
-              </div>
-              <label>
-                รหัสห้องลงทะเบียน HIS (regroom)
-                <input
-                  name="roomcode"
-                  maxLength={20}
-                  placeholder="roomcode ใน hos.roomno เช่น REG01"
-                  defaultValue={p?.roomcode || ""}
-                />
-              </label>
-              <label>
-                คลินิก HIS (clinic)
-                <input
-                  name="clinic"
-                  maxLength={20}
-                  placeholder="รหัสคลินิกของโรงพยาบาล"
-                  defaultValue={p?.clinic || ""}
-                />
-              </label>
-              <label>
-                ห้องคัดกรองปลายทาง HIS (sendScrRoom)
-                <input
-                  name="send_scr_room"
-                  maxLength={20}
-                  placeholder="sendScrRoom / sendscrroom"
-                  defaultValue={p?.send_scr_room || ""}
-                />
-              </label>
+              <HisMapping point={p}/>
             </>
           )}
           <label className="sf-check">
@@ -3194,6 +3171,168 @@ function Arrival({
   );
 }
 
+function Manual() {
+  const sections = [
+    {
+      no: "01",
+      title: "เข้าสู่ระบบและภาพรวม",
+      steps: [
+        "เปิดระบบที่ http://localhost/pdhqflow/intranet/public/ (หรือ URL ของหน่วยงาน) แล้วเข้าสู่ระบบด้วย username และรหัสผ่านของ HIMPRO hosdata.user — ระบบตรวจบัญชีจาก 251 แบบอ่านอย่างเดียว",
+        "เมนูด้านซ้ายใช้สลับหน้า; ชื่อผู้ใช้ด้านขวาเป็นชื่อจาก hosdata.user.username ซึ่งเป็นชื่อเดียวกับที่ระบบเขียนเป็น reguser ใน HIMPRO 254",
+        "บัญชีสำหรับจอทีวีจะเห็นเฉพาะจอแสดงคิว; ออกจากระบบด้วยปุ่มด้านล่างซ้าย",
+      ],
+      note: "ข้อมูลผู้ป่วยใน 240 และ 251 เป็นข้อมูลจริง — ห้ามเปิดเผย HN ชื่อ หรือ QR ให้ผู้อื่น",
+    },
+    {
+      no: "02",
+      title: "จองคิวนัดล่วงหน้า",
+      steps: [
+        "เปิดเมนู จองคิวล่วงหน้า → กรอก HN → กด ตรวจสอบผู้ป่วย ระบบอ่าน pt.pt และ pt.ptclass จาก HIMPRO 251",
+        "ถ้าไม่พบ HN / พบข้อมูลซ้ำ / ไม่มีสิทธิ์หรือสิทธิ์ไม่ครอบคลุมวันนัด ระบบจะหยุด — แจ้งเวชระเบียนตรวจสอบ",
+        "เลือกสิทธิ์การรักษาที่ถูกต้อง (แสดงรหัสและชื่อจาก hos.insclasses) → จุดบริการ → วันที่นัด → รอบเวลาว่าง",
+        "ติ๊กยืนยันว่าตรวจสอบชื่อ วันเกิด เพศ และสิทธิ์แล้ว → ยืนยันการจองคิวและพิมพ์ใบนำทาง",
+        "ระบบออกเลขคิวรายวัน เช่น REG-001 และสถานะเป็น BOOKED · HN เดียวกันมีนัดซ้อนวันเดียวกันไม่ได้",
+      ],
+      note: "จองล่วงหน้าได้ไม่เกิน 90 วัน (ค่าตามที่ตั้ง) · สิทธิ์ที่ยังไม่เริ่มหรือหมดอายุจะถูกปิด",
+    },
+    {
+      no: "03",
+      title: "ใบนำทางผู้ป่วย A5 และ QR",
+      points: [
+        "ใบนำทางเป็น A5 1 หน้า มีเลขคิว วัน-เวลานัด จุดบริการ และ QR; กด พิมพ์ / บันทึก PDF ได้ที่หน้าใบนำทาง",
+        "QR ใช้ได้ถึง 23:59 น. ของวันนัดเท่านั้น และใช้ติดตามสถานะคิวก่อนมาถึงได้",
+        "ถ้าใบนำทางสูญหาย ให้ยกเลิก QR เดิมและสร้าง QR ใหม่ที่หน้าควบคุมคิว · ห้ามส่งต่อ QR ให้ผู้อื่น",
+      ],
+      note: "ถ้าหน้าใบนำทางยังแสดง layout ไม่ตรง ให้กด Ctrl+F5 เพื่อโหลด CSS ล่าสุด",
+    },
+    {
+      no: "04",
+      title: "รับเข้าคิวในวันนัด (เขียน HIMPRO 254)",
+      steps: [
+        "เมนู รับเข้าคิว · สแกน QR → สแกน QR ด้วยกล้อง/USB หรือค้นหาเลขคิว, HN, ชื่อ หรือเลือกจากคิวรอรับเข้าวันนี้",
+        "ระบบตรวจ 251 ซ้ำ (ชื่อ วันเกิด เพศ สิทธิ์) เทียบกับข้อมูลตอนจอง; ถ้าไม่ตรงจะปิดปุ่มรับเข้า → ส่งเวชระเบียน",
+        "เลือกสิทธิ์ที่ใช้จริง → ตรวจช่วงเวลา (ถ้านอกเวลาต้องระบุเหตุผล) → กด รับเข้าคิว",
+        "ระบบเขียน opd.opd + opd.oqueue ใน HIMPRO 254 (frequency, queue, scrqueue) โดย reguser = ชื่อจาก hosdata.user.username และเปลี่ยนคิวเป็น WAITING",
+        "หลังสำเร็จ ระบบตรวจซ้ำและแสดงเลขคิว HIS/ครั้งที่; ถ้าไม่แน่ชัดจะแสดง ambiguous → ห้ามส่งซ้ำ ให้ไป ศูนย์ซิงก์ข้อมูล เพื่อกระทบยอด",
+      ],
+      note: "คิวที่รับเข้าแล้วจะแสดง his_queue และ his_frequency; ผู้ป่วยไปต่อจุดคัดกรอง/ห้องตรวจตามขั้นตอน HIMPRO",
+    },
+    {
+      no: "05",
+      title: "ควบคุมคิวและจอแสดงคิว",
+      points: [
+        "หน้าควบคุมคิว: เรียกคิว → รับบริการ → พัก/ข้าม/ส่งต่อ → เสร็จสิ้น/ไม่มาตามนัด/ยกเลิก ตามขั้นตอนหน้างาน",
+        "ปุ่ม พิมพ์ ใบนำทาง A5 ใช้พิมพ์ซ้ำ; การยกเลิกหรือเปลี่ยน QR ใช้ตัวเลือกในคิว",
+        "จอแสดงคิวสำหรับทีวีและหน้าติดตามคิวผู้ป่วย (QR) อัปเดตอัตโนมัติ — ไม่มีชื่อหรือ HN ในหน้าสาธารณะ",
+      ],
+    },
+    {
+      no: "06",
+      title: "กระดานคิวสาธารณะ",
+      points: [
+        "URL: https://hn.pluakdaenghospital.cloud/#/board — แสดงจุดบริการที่เปิดไว้ เฉพาะเลขคิวและจำนวนคิว",
+        "เปิด/ปิดการแสดงจุดที่ จัดการจุดบริการ → แก้ไข → แสดงจุดนี้บนกระดานคิวสาธารณะ",
+        "240 ส่งข้อมูลขึ้น VPS ทุกนาทีผ่าน flow:sync; ถ้า stale=true ให้ตรวจการซิงก์ที่ศูนย์ซิงก์ข้อมูล",
+      ],
+    },
+    {
+      no: "07",
+      title: "จัดการจุดบริการและช่วงเวลา (ผู้ดูแล)",
+      steps: [
+        "จัดการจุดบริการ → แก้ไข: ชื่อ/ห้อง/อาคาร/ชั้น, roomcode, send_scr_room, clinic (ไม่บังคับ) และเปิด/ปิดจุดบริการ",
+        "จัดการช่วงเวลา: เลือกวันที่ → ตั้งจุดบริการ จำนวนคิวต่อรอบ วันที่เริ่ม–สิ้นสุด และช่วงเวลา → สร้างรอบเวลาหลายวัน",
+        "แก้ไข/ปิดรายรอบได้จากตาราง; ระบบข้ามรอบเวลาที่ซ้อนอยู่แล้ว",
+      ],
+      note: "ค่าห้องและ send_scr_room มีผลต่อการเขียน HIMPRO 254 — ต้องตรงกับข้อมูลที่ตกลงกับ HIMPRO",
+    },
+    {
+      no: "08",
+      title: "คำขอ HN ออนไลน์และการซิงก์",
+      points: [
+        "คำขอ HN จากผู้ป่วย (hn.pluakdaenghospital.cloud) ถูกซิงก์เข้าหน้า คำขอ HN ออนไลน์; เจ้าหน้าที่ตรวจสอบและอนุมัติ/ขอข้อมูลเพิ่ม",
+        "ระบบมีคิวซิงก์อัตโนมัติทุกนาที (Task Scheduler) — ดูสถานะที่ ศูนย์ซิงก์ข้อมูล",
+        "สถานะ 28 ธ.ค. 2569: ฟอร์ม HN online ปิดชั่วคราว (ยังไม่มี SMTP ที่ใช้งานได้) — เมื่อเปิดจะใช้ OTP ทางอีเมล",
+      ],
+    },
+    {
+      no: "09",
+      title: "รายงาน ประวัติ และบัญชีผู้ใช้",
+      points: [
+        "รายงานและสถิติ: เลือกวันที่เพื่อดูภาพรวม",
+        "ประวัติการจัดการคิว: ตรวจสอบว่าใครทำอะไรกับคิวใด (actor = ชื่อผู้ใช้จาก hosdata.user.username)",
+        "บัญชีผู้ใช้: เปลี่ยนรหัสผ่าน/จัดการสิทธิ์ (ตามสิทธิ์ผู้ดูแล) — บัญชีผูกกับ HIMPRO hosdata.user",
+      ],
+    },
+    {
+      no: "10",
+      title: "ปัญหาที่พบบ่อยและความปลอดภัย",
+      points: [
+        "เข้าสู่ระบบไม่ได้: ตรวจ username/รหัสผ่าน HIMPRO, สถานะบัญชี และวันหมดอายุ",
+        "ไม่พบสิทธิ์/หลายสิทธิ์: ตรวจ pt.ptclass กับเวชระเบียน; ระบบให้เลือกเฉพาะสิทธิ์ที่ครอบคลุมวันนัด",
+        "QR หมดอายุ/404: QR ใช้ได้ถึง 23:59 ของวันนัด; ตรวจว่าอยู่ในวันที่นัด หรือออก QR ใหม่",
+        "คิว HIS ไม่แสดง: ตรวจ his_status / ศูนย์ซิงก์; ambiguous ให้กระทบยอดก่อน",
+        "ความปลอดภัย: เก็บข้อมูลผู้ป่วยเป็นความลับ, อย่าแชร์ QR/HN/ชื่อ, ออกจากระบบเมื่อเลิกใช้",
+      ],
+    },
+  ];
+
+  return (
+    <div className="sf-manual">
+      <section className="sf-manual-hero">
+        <div>
+          <span className="sf-chip">
+            <BookOpen size={15} /> คู่มือเจ้าหน้าที่ · อัปเดต 28 ธันวาคม 2569
+          </span>
+          <h2>คู่มือการใช้งานระบบ PDH QFlow</h2>
+          <p>
+            เริ่มต้นใช้งาน จองคิว รับเข้าคิว ใบนำทาง QR การตั้งค่าจุดบริการ
+            และแก้ปัญหาที่พบบ่อยสำหรับเจ้าหน้าที่โรงพยาบาลปลวกแดง
+          </p>
+          <a
+            className="sf-manual-download"
+            href="./manual/PDHQFlow-User-Manual-TH.pdf"
+            download="PDHQFlow-User-Manual-TH.pdf"
+          >
+            <Download size={18} />
+            ดาวน์โหลดคู่มือ (PDF)
+          </a>
+        </div>
+        <BookOpen className="sf-manual-mark" aria-hidden="true" />
+      </section>
+
+      <div className="sf-manual-grid">
+        {sections.map((s) => (
+          <section className="sf-manual-card" key={s.no}>
+            <div className="sf-manual-title">
+              <span>{s.no}</span>
+              <h3>{s.title}</h3>
+            </div>
+            {s.steps && (
+              <ol>
+                {s.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            )}
+            {s.points && (
+              <ul>
+                {s.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            )}
+            {s.note && <p className="sf-manual-note">{s.note}</p>}
+          </section>
+        ))}
+      </div>
+      <p className="sf-manual-footer">
+        PDH QFlow · คู่มือการใช้งานระบบ · เอกสารสำหรับเจ้าหน้าที่ ·
+        กรุณาตรวจสอบไฟล์ PDF ฉบับล่าสุดก่อนนำไปพิมพ์
+      </p>
+    </div>
+  );
+}
+
 const links: [string, string, LucideIcon, boolean?][] = [
   ["/", "ภาพรวมระบบ", LayoutDashboard],
   ["/issue", "จองคิวล่วงหน้า", UserRoundCheck],
@@ -3206,6 +3345,7 @@ const links: [string, string, LucideIcon, boolean?][] = [
   ["/reports", "รายงานและสถิติ", BarChart3],
   ["/sync", "ศูนย์ซิงก์ข้อมูล", CloudCog, true],
   ["/audit", "ประวัติการจัดการคิว", History, true],
+  ["/manual", "คู่มือการใช้งานระบบ", BookOpen],
   ["/account", "บัญชีผู้ใช้", ShieldCheck],
 ];
 export default function Staff() {
@@ -3238,7 +3378,7 @@ export default function Staff() {
     enabled:
       !!user?.actor &&
       !tv &&
-      !["/tv", "/records", "/sync", "/audit"].includes(path),
+      !["/tv", "/records", "/sync", "/audit", "/manual"].includes(path),
     retry: false,
     refetchInterval: 10000,
   });
@@ -3311,6 +3451,7 @@ export default function Staff() {
   else if (path === "/records") content = <Records run={run} />;
   else if (path === "/sync") content = <Sync run={run} />;
   else if (path === "/audit") content = <Audit />;
+  else if (path === "/manual") content = <Manual />;
   else if (board.isError)
     content = (
       <Empty>
@@ -3505,3 +3646,5 @@ export default function Staff() {
     </div>
   );
 }
+
+

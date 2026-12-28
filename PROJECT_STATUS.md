@@ -11,6 +11,8 @@
 > **อัปเดต 11:20 น. — แก้ “ผู้บันทึก” ตาม hosdata.user.username:** ตรวจ HIMPRO เองใช้ `opd.opd.reguser` = `hosdata.user.username` (ชื่อที่แสดง) ไม่ใช่ userlogin → ตั้ง session actor เป็น `hosdata.user.username` · แก้แถวคิวทดสอบเดิม `phartom` → `ภก.จัตุพล กันทะมูล` (240 17 audit rows + 254 reguser 1 row) · tests 56/869 · ดู [RECORDER_NAME_WRITEBACK_2026-12-28_TH.md](docs/RECORDER_NAME_WRITEBACK_2026-12-28_TH.md)
 >
 > **อัปเดต 14:05 น. — ปรับ CSS ใบนำทาง A5:** แก้ padding print/class collision/QR overflow · ใบนำทาง 148×210mm พอดี 1 หน้า, ขอบ 8mm, ช่อง “บันทึกเจ้าหน้าที่” ขยายเป็นพื้นที่เขียน, ตรวจ worst-case 8 steps · Playwright PDF A5 = 1 page 58,057 bytes · ดู [NAVIGATION_SHEET_LAYOUT_2026-12-28_TH.md](docs/NAVIGATION_SHEET_LAYOUT_2026-12-28_TH.md)
+>
+> **อัปเดต 14:25 น. — เพิ่มเมนู “คู่มือการใช้งานระบบ” + PDF:** sidebar → `#/manual` (10 หัวข้อ) · ปุ่มดาวน์โหลด `./manual/PDHQFlow-User-Manual-TH.pdf` · PDF A4 3 หน้า 226,980 bytes · Playwright: sidebar 1 link, 10 cards, URL 200 `application/pdf` · ดู [SYSTEM_USER_MANUAL_2026-12-28_TH.md](docs/SYSTEM_USER_MANUAL_2026-12-28_TH.md)
 
 - URL: **https://hn.pluakdaenghospital.cloud/** · กระดานคิว **https://hn.pluakdaenghospital.cloud/#/board** · admin **/#/admin** (Google Authenticator)
 - deploy `cloud` ที่ `/var/www/pdhqflow/cloud` (Hostinger VPS 187.52.117.39, Ubuntu 24.04, PHP 8.4.26, Nginx 1.24, MySQL 8.0.46) · DNS A record + Let's Encrypt สำเร็จ
