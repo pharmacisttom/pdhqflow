@@ -77,7 +77,7 @@ final class Hospital
     public static function patientByHn(string $hn): ?array
     {
         return self::readOnly(
-            fn (PDO $db) => (new HimproPatientReader($db))->findByHn($hn),
+            fn (PDO $db) => (new HimproPatientReader($db, '.', (string) config('flow.facility')))->findByHn($hn),
             'ค้นหาข้อมูลผู้ป่วยจาก HIMPRO ไม่สำเร็จ กรุณาติดต่อเวชระเบียน'
         );
     }
@@ -85,7 +85,7 @@ final class Hospital
     public static function patientForWrite(string $hn): ?array
     {
         return self::readOnly(
-            fn (PDO $db) => (new HimproPatientReader($db))->findForWrite($hn),
+            fn (PDO $db) => (new HimproPatientReader($db, '.', (string) config('flow.facility')))->findForWrite($hn),
             'ค้นหาข้อมูลผู้ป่วยจาก HIMPRO เพื่อรับเข้าคิวไม่สำเร็จ กรุณาติดต่อเวชระเบียน'
         );
     }
@@ -93,7 +93,7 @@ final class Hospital
     public static function matchRegistration(array $profile): array
     {
         return self::readOnly(
-            fn (PDO $db) => (new HimproPatientReader($db))->matchRegistration($profile),
+            fn (PDO $db) => (new HimproPatientReader($db, '.', (string) config('flow.facility')))->matchRegistration($profile),
             'ตรวจสอบข้อมูลซ้ำกับ HIMPRO ไม่สำเร็จ กรุณาติดต่อเวชระเบียน'
         );
     }

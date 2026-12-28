@@ -25,6 +25,7 @@ class HimproIntegrationTest extends TestCase
         $pdo->exec('CREATE TABLE pt_ptclass (hn TEXT, listno INTEGER, ptclass TEXT, subclass TEXT, classNo TEXT, startdate TEXT, expire TEXT, mainhos TEXT, subhos TEXT, class_default INTEGER)');
         $pdo->exec('CREATE TABLE hos_roomno (pcucode TEXT, roomcode TEXT, roomname TEXT)');
         $pdo->exec('CREATE TABLE hos_status_opd (pcucode TEXT, code TEXT, name TEXT, statustype TEXT)');
+        $pdo->exec('CREATE TABLE hos_insclasses (pcucode TEXT, code TEXT, Name TEXT)');
 
         $pdo->exec("INSERT INTO pt_pt VALUES ('0001234', '1100200300401', '', 'นาย', 'ทดสอบ', 'ระบบ', '1', '1990-01-01', '0810000000', '123 หมู่ 1')");
         $pdo->exec("INSERT INTO pt_pt VALUES ('0007777', '1-1002-00300-40-1', '', 'นาย', 'ทดสอบ', 'ขีด', '1', '1991-02-03', '', '')");
@@ -33,6 +34,7 @@ class HimproIntegrationTest extends TestCase
         $pdo->exec("INSERT INTO pt_ptclass VALUES ('0001234', 1, 'UCS', NULL, 'UCS-0001', '2025-01-01', '2027-12-31', '10832', '10832', 1)");
         $pdo->exec("INSERT INTO hos_roomno VALUES ('10832', 'REG01', 'เวชระเบียน 1')");
         $pdo->exec("INSERT INTO hos_status_opd VALUES ('10832', '0', 'รอตรวจ', 'OPEN')");
+        $pdo->exec("INSERT INTO hos_insclasses VALUES ('10832', 'UCS', 'สิทธิ์ทดสอบ')");
 
         return $pdo;
     }
@@ -52,6 +54,9 @@ class HimproIntegrationTest extends TestCase
         $this->assertSame('UCS', $patient['classes'][0]['ptclass']);
         $this->assertSame('UCS-0001', $patient['classes'][0]['classNo']);
         $this->assertSame('2027-12-31', $patient['classes'][0]['expire']);
+        $named = (new HimproPatientReader($pdo, '_', '10832'))->findByHn('0001234');
+        $this->assertSame('สิทธิ์ทดสอบ', $named['classes'][0]['insclass_name']);
+        $this->assertNull($patient['classes'][0]['insclass_name']);
         $forWrite = $patientReader->findForWrite('0001234');
         $this->assertSame('1100200300401', $forWrite['cardid']);
 

@@ -21,3 +21,5 @@
 **อัปเดต 28 ธ.ค. 10:30 — เปิดเขียนกลับ 254 visit+queue:** กด “รับเข้าคิว” เขียน `opd.opd` + `opd.oqueue` (frequency/queue/scrqueue) → `his_status=confirmed` · รายละเอียด [VISIT_WRITE_ENABLED_2026-12-28_TH.md](docs/VISIT_WRITE_ENABLED_2026-12-28_TH.md)
 
 **อัปเดต 28 ธ.ค. 10:48 — ปิดฟอร์ม HN online ชั่วคราว:** `CLOUD_HN_ONLINE_ENABLED=false` (SMTP ยังใช้ไม่ได้) · กระดานคิว/QR tracking ยังทำงาน · เปิดคืนได้เมื่อตั้ง SMTP จริง — [HN_ONLINE_PAUSED_2026-12-28_TH.md](docs/HN_ONLINE_PAUSED_2026-12-28_TH.md)
+
+**อัปเดต 28 ธ.ค. 10:59 — ชื่อสิทธิ์จาก 251 `hos.insclasses`:** จับ `pt.ptclass.ptclass` กับ `hos.insclasses.code` (pcucode 10832) → แสดง `insclass_name` ในหน้าจองคิว/รับเข้าคิว — [INSCLASSES_LOOKUP_2026-12-28_TH.md](docs/INSCLASSES_LOOKUP_2026-12-28_TH.md)

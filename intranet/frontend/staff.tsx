@@ -137,6 +137,7 @@ const done = ["TRANSFERRED", "COMPLETED", "NO_SHOW", "CANCELLED"];
 type PatientClass = {
   listno: number;
   ptclass: string;
+  insclass_name?: string | null;
   subclass?: string | null;
   classNo?: string | null;
   startdate?: string | null;
@@ -583,7 +584,7 @@ function Issue({
                 </div>
               ) : (
                 <fieldset className="sf-classes">
-                  <legend>สิทธิ์การรักษาที่จะใช้ในวันนัด · จาก pt.ptclass</legend>
+                  <legend>สิทธิ์การรักษาที่จะใช้ในวันนัด · pt.ptclass + hos.insclasses</legend>
                   {patient.classes.map((c) => {
                     const valid = classActive(c, date);
                     return (
@@ -604,6 +605,7 @@ function Issue({
                         />
                         <span>
                           <b>{c.ptclass}</b>
+                          {c.insclass_name ? " · " + c.insclass_name : ""}
                           {c.subclass ? " · " + c.subclass : ""}
                           {c.classNo ? " · เลขที่ " + c.classNo : ""}
                           <small>
@@ -731,6 +733,7 @@ function Issue({
             <b>
               {chosenClass
                 ? chosenClass.ptclass +
+                  (chosenClass.insclass_name ? " · " + chosenClass.insclass_name : "") +
                   (chosenClass.classNo ? " · " + chosenClass.classNo : "")
                 : "—"}
             </b>
@@ -897,7 +900,7 @@ function Queue({
                 const message = [
                   "HN " + data.hn,
                   p ? p.fullname + " · " + sexName(p.sex) + " · เกิด " + (p.dob || "—") : "ไม่พบผู้ป่วยใน HIMPRO 251",
-                  "สิทธิ์ที่ยืนยัน " + (c.ptclass || "—") + (c.classNo ? " · " + c.classNo : "") + " · หมดอายุ " + (c.expire || "—"),
+                  "สิทธิ์ที่ยืนยัน " + (c.ptclass || "—") + (c.insclass_name ? " · " + c.insclass_name : "") + (c.classNo ? " · " + c.classNo : "") + " · หมดอายุ " + (c.expire || "—"),
                   "ยืนยันตัวตนโดย " + (b.verified_by || "—") + " · " + (b.verified_at || ""),
                   "ตรวจซ้ำ HIMPRO 251: " + (data.ok ? "ตรง" : data.reasons.join(" · ")),
                   data.mode === "himpro254" ? "โหมดรับเข้าคิว: เขียน HIMPRO 254" : "โหมดรับเข้าคิว: แมนนวล (ยังไม่เขียน HIS 254)",
@@ -3137,6 +3140,7 @@ function Arrival({
                             />
                             <span>
                               <b>{c.ptclass}</b>
+                              {c.insclass_name ? " · " + c.insclass_name : ""}
                               {c.subclass ? " · " + c.subclass : ""}
                               {c.classNo ? " · เลขที่ " + c.classNo : ""}
                               <small>

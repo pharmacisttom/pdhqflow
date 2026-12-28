@@ -3,6 +3,8 @@
 > **อัปเดต 10:30 น. — เปิดเขียนกลับ “ลงทะเบียนตรวจ” 254 แล้ว:** `HIMPRO_VISIT_WRITE_ENABLED=true` + `HIMPRO_QUEUE_WRITE_ENABLED=true` + allocator/codes/mapping ครบ · `writeEnabled=true`, `missing=[]` · dry-run 254 (rollback) สำเร็จ (frequency 1, queue 268, scrqueue 95) · ดู [VISIT_WRITE_ENABLED_2026-12-28_TH.md](docs/VISIT_WRITE_ENABLED_2026-12-28_TH.md)
 >
 > **อัปเดต 10:48 น. — ปิดฟอร์ม HN online ชั่วคราว (SMTP ยังใช้ไม่ได้):** `CLOUD_HN_ONLINE_ENABLED=false` · หน้าเว็บซ่อนปุ่ม/ฟอร์มขอ HN+ติดตามคำขอ, API ฟอร์มตอบ 503, กระดานคิว/QR tracking ยังทำงาน · ดู [HN_ONLINE_PAUSED_2026-12-28_TH.md](docs/HN_ONLINE_PAUSED_2026-12-28_TH.md)
+>
+> **อัปเดต 10:59 น. — เชื่อมชื่อสิทธิ์จาก 251 `hos.insclasses`:** `pt.ptclass.ptclass` → `hos.insclasses.code` (pcucode=10832) → `insclass_name` แสดงในหน้าจองคิว/รับเข้าคิว · ตรวจ HN จริงได้ `71 = เด็กอายุ 0-12 ปี : ในเขต`, `A6 = วัคซีนตามเกณฑ์`, `88 = E-Claim` (103 ไม่มีในตาราง) · intranet tests 56/867 · ดู [INSCLASSES_LOOKUP_2026-12-28_TH.md](docs/INSCLASSES_LOOKUP_2026-12-28_TH.md)
 
 - URL: **https://hn.pluakdaenghospital.cloud/** · กระดานคิว **https://hn.pluakdaenghospital.cloud/#/board** · admin **/#/admin** (Google Authenticator)
 - deploy `cloud` ที่ `/var/www/pdhqflow/cloud` (Hostinger VPS 187.52.117.39, Ubuntu 24.04, PHP 8.4.26, Nginx 1.24, MySQL 8.0.46) · DNS A record + Let's Encrypt สำเร็จ

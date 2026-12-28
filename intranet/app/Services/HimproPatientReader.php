@@ -7,7 +7,7 @@ use PDO;
 
 final class HimproPatientReader
 {
-    public function __construct(private PDO $replica, private string $sep = '.') {}
+    public function __construct(private PDO $replica, private string $sep = '.', private ?string $facility = null) {}
 
     /**
      * HIMPRO 251 stores Thai text in TIS-620 (tis620 columns); the PDO client
@@ -72,11 +72,17 @@ final class HimproPatientReader
         $ambiguous = count($rows) > 1;
         $patient = $rows[0];
 
+        // hos.insclasses gives the Thai name of each entitlement code (ptclass.code).
+        // Without a facility (e.g. isolated unit tests) keep the plain pt.ptclass read.
+        $join = $this->facility !== null
+            ? " LEFT JOIN hos{$this->sep}insclasses ic ON ic.code = p.ptclass AND ic.pcucode = ?"
+            : '';
+        $nameColumn = $this->facility !== null ? 'ic.Name AS insclass_name' : 'NULL AS insclass_name';
         $classStmt = $this->replica->prepare(
-            "SELECT listno, ptclass, subclass, classNo, startdate, expire, mainhos, subhos, class_default
-             FROM pt{$this->sep}ptclass WHERE hn = ? ORDER BY listno LIMIT 50"
+            "SELECT p.listno, p.ptclass, p.subclass, p.classNo, p.startdate, p.expire, p.mainhos, p.subhos, p.class_default, {$nameColumn}
+             FROM pt{$this->sep}ptclass p{$join} WHERE p.hn = ? ORDER BY p.listno LIMIT 50"
         );
-        $classStmt->execute([$hn]);
+        $classStmt->execute($this->facility !== null ? [$this->facility, $hn] : [$hn]);
         $classes = $classStmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($classes as &$class) {
             // MySQL zero dates (0000-00-00) mean "not set", not "expired in year 0".
@@ -84,6 +90,7 @@ final class HimproPatientReader
             $class['expire'] = $this->dateOrNull($class['expire'] ?? null);
             $class['subclass'] = $this->text($class['subclass'] ?? null);
             $class['classNo'] = $this->text($class['classNo'] ?? null);
+            $class['insclass_name'] = $this->text($class['insclass_name'] ?? null);
         }
         unset($class);
 
