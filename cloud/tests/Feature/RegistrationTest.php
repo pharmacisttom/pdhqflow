@@ -133,4 +133,20 @@ class RegistrationTest extends TestCase
         $this->travel(31)->minutes();
         $this->getJson("$path/$ref/status")->assertUnauthorized();
     }
+
+    public function test_hn_online_forms_can_be_closed_without_stopping_tracking_or_board(): void
+    {
+        config(['flow.hn_online' => false]);
+
+        $this->getJson(self::BASE.'portal/config')->assertOk()->assertJsonPath('hn_online', false);
+        $this->getJson(self::BASE.'health')->assertOk()->assertJsonPath('ok', true);
+        $this->getJson(self::BASE.'public/board')->assertStatus(404); // no snapshot in this test; route still reachable
+
+        $this->postJson(self::BASE.'auth/email/otp', ['email' => 'user@example.test', 'locale' => 'th'])->assertStatus(503);
+        $this->postJson(self::BASE.'auth/email/verify', ['code' => '123456'])->assertStatus(503);
+        $this->postJson(self::BASE.'registrations', self::DATA)->assertStatus(503);
+        $this->getJson(self::BASE.'patient/card')->assertStatus(503);
+        // Clearing the session is still allowed so a visitor can leave the form.
+        $this->postJson(self::BASE.'auth/email/clear')->assertOk();
+    }
 }

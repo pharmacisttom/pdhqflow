@@ -23,6 +23,7 @@ Route::get('board', fn () => redirect('/#/board'));
 Route::prefix('api/v1')->group(function () {
     require __DIR__.'/registration.php';
     Route::get('health', fn () => ['ok' => true, 'service' => 'PDH QFlow cloud', 'time' => now('Asia/Bangkok')->toIso8601String()])->middleware('throttle:60,1');
+    Route::get('portal/config', fn () => ['hn_online' => (bool) config('flow.hn_online')])->middleware('throttle:60,1');
     Route::get('public/board', [PublicBoardController::class, 'show'])->middleware('throttle:120,1');
 
     Route::post('public/journey', function (Request $r) {

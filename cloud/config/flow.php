@@ -37,6 +37,10 @@ return [
     // SMTP delivery of OTP / status e-mails is only attempted when this is true.
     'email_live' => (bool) env('EMAIL_LIVE_SEND_ENABLED', false),
 
+    // Online HN / request forms need e-mail OTP. Turn this off to close the forms
+    // temporarily without taking down the public queue board or QR tracking.
+    'hn_online' => (bool) env('CLOUD_HN_ONLINE_ENABLED', true),
+
     'blocked' => array_filter([
         env('HIMPRO_READ_ENABLED', false),
         env('HIMPRO_WRITE_ENABLED', false),

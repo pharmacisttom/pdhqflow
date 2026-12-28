@@ -458,6 +458,12 @@ export default function Cloud() {
     refetchInterval: 15000,
   });
   const lookup = v.purpose === "status";
+  const portalConfig = useQuery({
+    queryKey: ["portal-config"],
+    queryFn: () => api("portal/config"),
+    retry: false,
+  });
+  const hnOnline = portalConfig.data?.hn_online === true;
   const international = ["passport", "certificate", "other"].includes(v.kind);
   const id13 = ["thai", "nonthai", "pink"].includes(v.kind);
   const ageDate = new Date();
@@ -648,8 +654,12 @@ export default function Cloud() {
         <div className="cl-demo">
           <ShieldCheck size={16} />
           {l(
-            "โรงพยาบาลปลวกแดง · ลงทะเบียนขอ HN และติดตามคิวออนไลน์",
-            "Pluakdaeng Hospital · online HN registration & queue tracking",
+            hnOnline
+              ? "โรงพยาบาลปลวกแดง · ลงทะเบียนขอ HN และติดตามคิวออนไลน์"
+              : "โรงพยาบาลปลวกแดง · ตรวจสอบคิวออนไลน์",
+            hnOnline
+              ? "Pluakdaeng Hospital · online HN registration & queue tracking"
+              : "Pluakdaeng Hospital · online queue tracking",
           )}
         </div>
         {boardMode ? (
@@ -881,34 +891,49 @@ export default function Cloud() {
                 <h1>{t("portal")}</h1>
                 <p>
                   {l(
-                    "ขอเลขประจำตัวผู้ป่วย (HN) ก่อนมารับบริการ",
-                    "Request a hospital number (HN) before your visit.",
+                    hnOnline
+                      ? "ขอเลขประจำตัวผู้ป่วย (HN) ก่อนมารับบริการ"
+                      : "ระบบขอ HN ออนไลน์ปิดให้บริการชั่วคราว",
+                    hnOnline
+                      ? "Request a hospital number (HN) before your visit."
+                      : "Online HN requests are temporarily closed.",
                   )}
                 </p>
-                <button className="cl-cta" onClick={() => begin("new")}>
-                  <ClipboardPlus />
-                  {t("new")}
-                  <ArrowRight size={20} />
-                </button>
+                {hnOnline ? (
+                  <button className="cl-cta" onClick={() => begin("new")}>
+                    <ClipboardPlus />
+                    {t("new")}
+                    <ArrowRight size={20} />
+                  </button>
+                ) : (
+                  <div role="alert" style={{ marginTop: 18 }}>
+                    {l(
+                      "กรุณาติดต่อจุดลงทะเบียน / เวชระเบียนที่โรงพยาบาล เพื่อขอ HN หรือตรวจสอบสถานะคำขอ",
+                      "Please contact hospital registration / medical records to request an HN or check your request.",
+                    )}
+                  </div>
+                )}
               </div>
               <Building />
             </section>
-            <section className="cl-actions">
-              {(["existing", "status"] as const).map((k, i) => (
-                <button key={k} onClick={() => begin(k)}>
-                  <span>{i ? <Inbox /> : <IdCard />}</span>
-                  <b>
-                    {t(k)}
-                    <small>
-                      {i
-                        ? l("ตรวจสอบผลด้วยรหัสอ้างอิง", "Use your reference code")
-                        : l("สำหรับผู้ที่เคยมารับบริการ", "For returning patients")}
-                    </small>
-                  </b>
-                  <ChevronRight />
-                </button>
-              ))}
-            </section>
+            {hnOnline && (
+              <section className="cl-actions">
+                {(["existing", "status"] as const).map((k, i) => (
+                  <button key={k} onClick={() => begin(k)}>
+                    <span>{i ? <Inbox /> : <IdCard />}</span>
+                    <b>
+                      {t(k)}
+                      <small>
+                        {i
+                          ? l("ตรวจสอบผลด้วยรหัสอ้างอิง", "Use your reference code")
+                          : l("สำหรับผู้ที่เคยมารับบริการ", "For returning patients")}
+                      </small>
+                    </b>
+                    <ChevronRight />
+                  </button>
+                ))}
+              </section>
+            )}
             <p className="cl-tip">
               <ScanLine />
               {l(
