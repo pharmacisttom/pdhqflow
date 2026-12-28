@@ -18,12 +18,15 @@ final class PublicBoardController extends Controller
 
         $board = json_decode($row->snapshot, true);
         abort_unless(is_array($board), 500);
+        $heartbeat = (int) ($row->heartbeat ?? $row->stamp);
 
         return response()->json([
             'board' => $board,
             'updated' => (int) $row->stamp,
             'server_time' => time(),
-            'stale' => (time() - (int) $row->stamp) > 180,
+            // heartbeat = last successful signed sync from 240 (content may not change)
+            'stale' => (time() - $heartbeat) > 180,
+            'checked' => $heartbeat,
         ])->header('Cache-Control', 'public, max-age=5, stale-while-revalidate=20');
     }
 }

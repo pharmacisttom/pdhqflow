@@ -172,6 +172,9 @@ class Bus
         abort_unless(config('flow.sync_enabled') || config('flow.mock') || app()->environment('testing'), 503, 'ยังไม่เปิดการเชื่อมต่อซิงก์');
         $batch = self::verify($r->getContent(), (string) $r->header('X-Signature'), 'request');
         $ack = self::consume($batch);
+        // Liveness heartbeat: a valid signed sync proves 240 is still connected,
+        // even if the public board snapshot itself has not changed.
+        DB::table('queue_boards')->update(['heartbeat' => time()]);
         $raw = json_encode(['ack' => $ack, 'events' => self::lease(), 'nonce' => (string) Str::uuid(), 'time' => time()]);
 
         return response($raw,200,['Content-Type' => 'application/json', 'X-Signature' => self::sign($raw,$batch['nonce'])]);
