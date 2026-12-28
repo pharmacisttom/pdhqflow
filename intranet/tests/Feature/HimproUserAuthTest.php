@@ -18,11 +18,11 @@ class HimproUserAuthTest extends TestCase
         $pdo = new PDO('sqlite::memory:');
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->exec("ATTACH DATABASE ':memory:' AS hosdata");
-        $pdo->exec('CREATE TABLE hosdata.user (userlogin TEXT, npass TEXT, password TEXT, netpass TEXT, netgpass TEXT, status TEXT, expire TEXT, master INTEGER)');
-        $stmt = $pdo->prepare('INSERT INTO hosdata.user VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-        $stmt->execute(['SOMCHAI', hash('sha224', 'CorrectHorse123!'), '', '', '', 'PASS1', '2099-12-31', 1]);
-        $stmt->execute(['expired', hash('sha224', 'Whatever123!'), '', '', '', 'PASS1', '2020-01-01', 0]);
-        $stmt->execute(['legacy', '', 'LegacyPass1!', '', '', 'PASS2', '2099-12-31', 0]);
+        $pdo->exec('CREATE TABLE hosdata.user (userlogin TEXT, username TEXT, npass TEXT, password TEXT, netpass TEXT, netgpass TEXT, status TEXT, expire TEXT, master INTEGER)');
+        $stmt = $pdo->prepare('INSERT INTO hosdata.user VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $stmt->execute(['SOMCHAI', 'สมชาย ใจดี', hash('sha224', 'CorrectHorse123!'), '', '', '', 'PASS1', '2099-12-31', 1]);
+        $stmt->execute(['expired', 'บัญชีหมดอายุ', hash('sha224', 'Whatever123!'), '', '', '', 'PASS1', '2020-01-01', 0]);
+        $stmt->execute(['legacy', 'บัญชีเก่า', '', 'LegacyPass1!', '', '', 'PASS2', '2099-12-31', 0]);
 
         return $pdo;
     }
@@ -32,6 +32,7 @@ class HimproUserAuthTest extends TestCase
         $auth = new HimproUserAuth($this->pdo());
         $row = $auth->find('somchai');
         $this->assertNotNull($row);
+        $this->assertSame('สมชาย ใจดี', $row['username']);
         $this->assertTrue($auth->usable($row));
         $this->assertTrue($auth->verify($row, 'CorrectHorse123!'));
         $this->assertFalse($auth->verify($row, 'wrong'));
@@ -54,9 +55,10 @@ class HimproUserAuthTest extends TestCase
         config(['flow.live' => true, 'flow.read' => true]);
 
         $this->postJson('/api/v1/login', ['username' => 'SOMCHAI', 'password' => 'CorrectHorse123!'])
-            ->assertOk()->assertJsonPath('actor', 'somchai')->assertJsonPath('role', 'admin');
+            ->assertOk()->assertJsonPath('actor', 'สมชาย ใจดี')->assertJsonPath('role', 'admin');
         $this->assertDatabaseHas('staff_accounts', ['username' => 'somchai', 'role' => 'admin', 'active' => true]);
         $this->getJson('/api/v1/board')->assertOk();
+        $this->assertSame('สมชาย ใจดี', session('actor'));
 
         $this->postJson('/api/v1/logout')->assertOk();
         $this->postJson('/api/v1/login', ['username' => 'somchai', 'password' => 'wrong-password'])->assertUnauthorized();

@@ -38,7 +38,30 @@ class StaffAuth
 
             return false;
         }
-        session(['actor' => $account->username, 'role' => $account->role, 'point' => $account->point]);
+        // The audit actor written back to HIMPRO must be the recorder name
+        // hosdata.user.username (e.g. "ภก.จัตุพล กันทะมูล"), the same value
+        // HIMPRO itself stores in opd.opd.reguser — not the login or the
+        // lower-cased local staff_accounts.username used for the QFlow lookup.
+        $actor = (string) session('actor');
+        if ($actor === '') {
+            $actor = $account->username;
+        }
+        // Existing sessions created before this change carry a login name;
+        // resolve the display name from hosdata.user once per session.
+        if (! session('himpro_actor_resolved')) {
+            $himpro = null;
+            if (config('flow.live') && config('flow.read') && ! app()->environment('testing')) {
+                $himpro = app(HimproUserAuth::class)->find($account->username);
+            }
+            if (is_array($himpro)) {
+                $display = (string) ($himpro['username'] ?? '');
+                $actor = trim($display) !== '' ? $display : (string) ($himpro['userlogin'] ?? $account->username);
+            } else {
+                $actor = $account->username;
+            }
+            session(['himpro_actor_resolved' => true]);
+        }
+        session(['actor' => $actor, 'role' => $account->role, 'point' => $account->point]);
 
         return true;
     }
@@ -104,9 +127,14 @@ class StaffAuth
         }
         abort_if(! $user || ! $user->active, 401, 'บัญชีถูกระงับ');
 
+        $actor = $user->username;
+        if (is_array($himpro)) {
+            $display = (string) ($himpro['username'] ?? '');
+            $actor = trim($display) !== '' ? $display : (string) ($himpro['userlogin'] ?? $user->username);
+        }
         $r->session()->invalidate();
         $r->session()->regenerateToken();
-        session(['staff_id' => $user->id, 'actor' => $user->username, 'revision' => $user->revision, 'started' => time(), 'activity' => time()]);
+        session(['staff_id' => $user->id, 'actor' => $actor, 'himpro_actor_resolved' => true, 'revision' => $user->revision, 'started' => time(), 'activity' => time()]);
         self::log('login', $user->id);
 
         return $this->identity();

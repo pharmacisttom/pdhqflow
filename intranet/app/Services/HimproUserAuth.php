@@ -20,7 +20,7 @@ class HimproUserAuth
     {
         try {
             $stmt = $this->connection()->prepare(
-                'SELECT userlogin, npass, password, netpass, netgpass, status, expire, master FROM hosdata.user WHERE LOWER(userlogin) = ? LIMIT 1'
+                'SELECT userlogin, username, npass, password, netpass, netgpass, status, expire, master FROM hosdata.user WHERE LOWER(userlogin) = ? LIMIT 1'
             );
             $stmt->execute([strtolower(trim($login))]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
