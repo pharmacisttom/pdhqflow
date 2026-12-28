@@ -338,6 +338,19 @@
   font-weight: 400;
   background: white;
 }
+.cl .cl-dob-parts {
+  display: flex;
+  gap: 8px;
+}
+.cl .cl-dob-parts select {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 9px;
+  padding-right: 6px;
+}
+.cl .cl-dob-parts select:nth-child(2) {
+  flex-grow: 1.5;
+}
 .cl .cl-notice {
   display: flex;
   align-items: flex-start;

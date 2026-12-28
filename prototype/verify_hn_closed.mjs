@@ -39,6 +39,10 @@ try {
   await page.locator('.cl-board-grid').waitFor()
   await page.getByText('Registration').first().waitFor()
   console.log('board still available, URL:', page.url())
+  const boardDate = await page.locator('.cl-board-date').innerText()
+  console.log('board date:', boardDate.split('·')[0].trim())
+  if (!boardDate.includes('2569')) throw new Error('board date is not Buddhist Era')
+  await page.screenshot({ path: path.join(OUT, '41-live-board-be-date.png'), fullPage: false })
   console.log('ERRORS', JSON.stringify(errors))
 } catch (e) {
   console.error('FAILED', e)

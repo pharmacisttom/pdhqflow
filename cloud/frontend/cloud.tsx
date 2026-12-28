@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
@@ -73,6 +73,163 @@ void i18n.use(initReactI18next).init({
   },
   interpolation: { escapeValue: false },
 });
+
+const THAI_MONTHS = [
+  "มกราคม",
+  "กุมภาพันธ์",
+  "มีนาคม",
+  "เมษายน",
+  "พฤษภาคม",
+  "มิถุนายน",
+  "กรกฎาคม",
+  "สิงหาคม",
+  "กันยายน",
+  "ตุลาคม",
+  "พฤศจิกายน",
+  "ธันวาคม",
+];
+const EN_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function parseIsoDate(value: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(y, mo - 1, d);
+  if (!y || !mo || !d || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d)
+    return null;
+  return { y, m: mo, d };
+}
+
+/** Patient-facing dates always show the Buddhist Era year (พ.ศ.). */
+function thaiDate(value: string | null | undefined): string {
+  const p = parseIsoDate(value || "");
+  if (!p) return value || "";
+  return `${p.d} ${THAI_MONTHS[p.m - 1]} ${p.y + 543}`;
+}
+
+function isoFromBE(day: string, month: string, yearBE: string): string {
+  const d = Number(day);
+  const m = Number(month);
+  const y = Number(yearBE) - 543;
+  if (!d || !m || !y) return "";
+  const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  return parseIsoDate(iso) ? iso : "";
+}
+
+function daysInMonth(month: string, yearBE: string): number {
+  if (!month) return 31;
+  const y = yearBE ? Number(yearBE) - 543 : 2000;
+  return new Date(y, Number(month), 0).getDate();
+}
+
+function ThaiDobInput({
+  value,
+  onChange,
+  l,
+}: {
+  value: string;
+  onChange: (iso: string) => void;
+  l: (a: string, b: string) => string;
+}) {
+  const [day, setDay] = useState("");
+  const [month, setMonth] = useState("");
+  const [year, setYear] = useState("");
+  const sent = useRef("");
+
+  // Sync only when the form value changed outside this component. Internally,
+  // partial/invalid selections stay visible until the patient completes them.
+  useEffect(() => {
+    if (value === sent.current) return;
+    const p = parseIsoDate(value);
+    if (p) {
+      setDay(String(p.d));
+      setMonth(String(p.m));
+      setYear(String(p.y + 543));
+    } else {
+      setDay("");
+      setMonth("");
+      setYear("");
+    }
+    sent.current = value;
+  }, [value]);
+
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
+  const years: number[] = [];
+  for (let y = Number(today.slice(0, 4)) + 543; y >= 2393; y--) years.push(y);
+  const days = daysInMonth(month, year);
+
+  function choose(next: { day?: string; month?: string; year?: string }) {
+    let d = next.day ?? day;
+    const m = next.month ?? month;
+    const y = next.year ?? year;
+    if (d && Number(d) > daysInMonth(m, y)) d = "";
+    setDay(d);
+    setMonth(m);
+    setYear(y);
+    let iso = isoFromBE(d, m, y);
+    if (iso && iso > today) iso = "";
+    if (iso !== sent.current) {
+      sent.current = iso;
+      onChange(iso);
+    }
+  }
+
+  return (
+    <div className="cl-dob-parts">
+      <select
+        aria-label={l("วันเกิด - วัน", "Birth day")}
+        value={day}
+        onChange={(e) => choose({ day: e.target.value })}
+      >
+        <option value="">{l("วัน", "Day")}</option>
+        {Array.from({ length: days }, (_, i) => i + 1).map((d) => (
+          <option key={d} value={d}>
+            {d}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label={l("วันเกิด - เดือน", "Birth month")}
+        value={month}
+        onChange={(e) => choose({ month: e.target.value })}
+      >
+        <option value="">{l("เดือน", "Month")}</option>
+        {THAI_MONTHS.map((name, i) => (
+          <option key={name} value={i + 1}>
+            {l(name, EN_MONTHS[i])}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label={l("วันเกิด - ปี พ.ศ.", "Birth year (B.E.)")}
+        value={year}
+        onChange={(e) => choose({ year: e.target.value })}
+      >
+        <option value="">{l("ปี (พ.ศ.)", "Year (B.E.)")}</option>
+        {years.map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 function Building() {
   return (
@@ -209,13 +366,7 @@ function PublicBoard({ l }: { l: (a: string, b: string) => string }) {
           </p>
           <h1>{b?.hospital || l("โรงพยาบาลปลวกแดง", "Pluakdaeng Hospital")}</h1>
           <p className="cl-board-date">
-            {b?.date
-              ? new Date(b.date + "T00:00:00").toLocaleDateString("th-TH", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })
-              : ""}
+            {b?.date ? thaiDate(b.date) : ""}
             {updated ? " · " + l("อัปเดต ", "Updated ") + updated : ""}
           </p>
         </div>
@@ -545,6 +696,10 @@ export default function Cloud() {
   const submit = handleSubmit((data) =>
     run(async () => {
       if (step === 1) {
+        if (!v.dob) {
+          setMsg(l("กรุณาเลือกวันเกิด (พ.ศ.)", "Please select your date of birth."));
+          return;
+        }
         setStep(2);
         return;
       }
@@ -854,6 +1009,12 @@ export default function Cloud() {
                   <MapPin />
                   {q.location || q.point} · {q.room}
                 </p>
+                {q.date ? (
+                  <p>
+                    {l("วันนัด ", "Appointment ")}
+                    <b>{thaiDate(q.date)}</b>
+                  </p>
+                ) : null}
                 <p>
                   {q.start} – {q.end}
                 </p>
@@ -1056,15 +1217,14 @@ export default function Cloud() {
                     />
                   </label>
                   <label>
-                    {l("วันเกิด (ค.ศ.)", "Date of birth")}
-                    <input
-                      type="date"
-                      {...register("dob", {
-                        onChange: () => setValue("guardian", ""),
-                      })}
-                      required
-                      max={new Date().toISOString().slice(0, 10)}
-                      min="1850-01-02"
+                    {l("วันเกิด (พ.ศ.)", "Date of birth (B.E.)")}
+                    <ThaiDobInput
+                      value={v.dob}
+                      onChange={(iso) => {
+                        setValue("dob", iso, { shouldValidate: true });
+                        setValue("guardian", "");
+                      }}
+                      l={l}
                     />
                   </label>
                   {guardian && (
@@ -1178,7 +1338,7 @@ export default function Cloud() {
                 <dl>
                   {[
                     v.name,
-                    v.dob,
+                    v.dob ? thaiDate(v.dob) : "",
                     names[kinds.indexOf(v.kind)],
                     v.document,
                     v.country,

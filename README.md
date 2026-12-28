@@ -23,3 +23,5 @@
 **อัปเดต 28 ธ.ค. 10:48 — ปิดฟอร์ม HN online ชั่วคราว:** `CLOUD_HN_ONLINE_ENABLED=false` (SMTP ยังใช้ไม่ได้) · กระดานคิว/QR tracking ยังทำงาน · เปิดคืนได้เมื่อตั้ง SMTP จริง — [HN_ONLINE_PAUSED_2026-12-28_TH.md](docs/HN_ONLINE_PAUSED_2026-12-28_TH.md)
 
 **อัปเดต 28 ธ.ค. 10:59 — ชื่อสิทธิ์จาก 251 `hos.insclasses`:** จับ `pt.ptclass.ptclass` กับ `hos.insclasses.code` (pcucode 10832) → แสดง `insclass_name` ในหน้าจองคิว/รับเข้าคิว — [INSCLASSES_LOOKUP_2026-12-28_TH.md](docs/INSCLASSES_LOOKUP_2026-12-28_TH.md)
+
+**อัปเดต 28 ธ.ค. 11:10 — วันที่แบบ พ.ศ. ฝั่งผู้ป่วย:** ฟอร์มวันเกิดเลือก วัน/เดือน/ปี พ.ศ. · หน้า review/board/QR journey แสดง พ.ศ. · ต้อง Ctrl+F5 — [THAI_DATE_BE_2026-12-28_TH.md](docs/THAI_DATE_BE_2026-12-28_TH.md)
