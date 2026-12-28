@@ -1,4 +1,5 @@
 # --- secrets / environment files ---
+.deploy-secrets.json
 .env
 .env.*
 !.env.example
@@ -37,3 +38,4 @@ prototype/dist/
 Thumbs.db
 .idea/
 .vscode/
+.deploy-key/

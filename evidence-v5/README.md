@@ -76,4 +76,14 @@ E2E local: เปิด cloud public + intranet sync ชั่วคราว �
 - `ProjectionTest` / `BookingWorkflowTest` — QR/ลิงก์ใช้ได้เฉพาะวันนัด (ก่อน/หลังวันนัด 404), expiry = 23:59:59 ของวันนัด
 - หน้า/เส้นทางปัจจุบัน + ผลทวนทุกหน้า: `docs/CURRENT_FLOW_AND_PAGE_AUDIT_TH.md`
 
+**ส่วนที่ 8 — LIVE บน Hostinger VPS (28 ธ.ค. 2569 ~09:50):**
+
+| ภาพ | สิ่งที่เห็น |
+|---|---|
+| 37-live-vps-home.png | หน้าแรกจริง https://hn.pluakdaenghospital.cloud/ โหลดผ่าน HTTPS (Let's Encrypt) พร้อมลิงก์ |
+| 38-live-vps-board.png | กระดานคิวสาธารณะจริง `#/board` — REG “ลงทะเบียน” · 28 ธันวาคม 2569 · ยังไม่มีคิว (counts 0) |
+| 39-live-vps-admin-google-auth.png | หน้า `#/admin` จริง — ฟอร์มกรอกรหัส 6 หลัก Google Authenticator (ไม่ใช้ admin key) |
+
+Live checks: `/api/v1/health` 200 · `/` 200 · `/ui/app.js` 200 · `/api/v1/public/board` 200 (`points=[REG]`, `stale=false`) · TOTP admin login → dashboard 200 · Playwright ไม่มี console error (ยกเว้น 403 ของ dashboard ก่อน login ซึ่งคาดไว้) · รายละเอียด [DEPLOYMENT_2026-12-28_TH.md](../docs/DEPLOYMENT_2026-12-28_TH.md)
+
 `intranet-tests.txt` = `OK (56 tests, 865 assertions)` · `cloud-tests.txt` = `OK (19 tests, 127 assertions)`

@@ -1,6 +1,8 @@
 # PDH QFlow — เส้นทางปัจจุบัน + ผลทวนระบบทุกหน้า (28 ธ.ค. 2569)
 
-> สรุปสั้น: โค้ดและเส้นทางหลักพร้อมสำหรับขึ้น VPS วันนี้ **แต่ยัง deploy จริงไม่ได้** เพราะยังไม่มี SSH credential ของ Hostinger VPS และ DNS `hn.pluakdaenghospital.cloud` ยัง NXDOMAIN — ต้องได้ access 2 อย่างนี้ก่อนเท่านั้น
+> **อัปเดต 28 ธ.ค. 2569 ~09:50 — LIVE แล้ว** ที่ https://hn.pluakdaenghospital.cloud/ (ดู [DEPLOYMENT_2026-12-28_TH.md](DEPLOYMENT_2026-12-28_TH.md)) · `/api/v1/health` 200, `/api/v1/public/board` 200 (REG counts 0), `#/board` และ `#/admin` (Google Authenticator) ใช้งานได้ · 240 sync ผ่าน Task Scheduler ทุกนาที (Last Result 0)
+>
+> ยังค้าง: SMTP (HN online OTP), visit/queue 254 ยัง manual, UAT คิวจริง, backup รายวัน, ลบ sudoers ชั่วคราว
 
 ## 1. สิ่งที่เปลี่ยนในรอบนี้ (v5.4)
 

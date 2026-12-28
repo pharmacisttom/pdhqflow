@@ -1,4 +1,14 @@
-# PDH QFlow v5.4 • สถานะล่าสุด (28 ธ.ค. 2569) — **Google Authenticator (VPS admin) + HIMPRO login (intranet) + QR ใช้ได้วันเดียว**
+# PDH QFlow v5.5 • **LIVE บน Hostinger VPS — 28 ธ.ค. 2569 09:50 น.**
+
+- URL: **https://hn.pluakdaenghospital.cloud/** · กระดานคิว **https://hn.pluakdaenghospital.cloud/#/board** · admin **/#/admin** (Google Authenticator)
+- deploy `cloud` ที่ `/var/www/pdhqflow/cloud` (Hostinger VPS 187.52.117.39, Ubuntu 24.04, PHP 8.4.26, Nginx 1.24, MySQL 8.0.46) · DNS A record + Let's Encrypt สำเร็จ
+- 240 ตั้ง `CLOUD_API_URL` / `SYNC_SHARED_KEY` / `CLOUD_SYNC_ENABLED=true` + Windows Task Scheduler `PDHQFlowFlowSync` ทุกนาที (Last Result 0) · board live `stale=false`
+- live tests: `/api/v1/health` 200 · `/` 200 · `/api/v1/public/board` 200 (REG counts 0) · Google Authenticator admin login 200 · Playwright live ผ่าน (ภาพ `evidence-v5/37…39`)
+- ยังค้าง: SMTP (HN online OTP), visit/queue 254 manual, UAT คิวจริง, backup รายวัน, ลบ sudo ชั่วคราว — ดู [DEPLOYMENT_2026-12-28_TH.md](docs/DEPLOYMENT_2026-12-28_TH.md)
+
+---
+
+# PDH QFlow v5.4 • สถานะ (28 ธ.ค. 2569) — **Google Authenticator (VPS admin) + HIMPRO login (intranet) + QR ใช้ได้วันเดียว**
 
 ## สิ่งที่ทำรอบ v5.4
 - **Cloud admin (`/#/admin`) เปลี่ยนจาก admin key → Google Authenticator (TOTP)**: `Totp` service, `POST /api/v1/admin/login` (ตรวจรหัส 6 หลัก + กันรหัสซ้ำ + session 8 ชม.), `admin/logout`, `CloudAdminController` รับ session หรือ legacy header · ตั้ง `CLOUD_ADMIN_TOTP_SECRET` (สร้างด้วย `php artisan cloud:admin-totp`) · หน้าจอ admin กรอกรหัส 6 หลัก

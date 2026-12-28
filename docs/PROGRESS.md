@@ -1,3 +1,13 @@
+# PDH QFlow v5.5 • LIVE — ขึ้น Hostinger VPS สำเร็จ (28 ธ.ค. 2569 ~09:50)
+
+- https://hn.pluakdaenghospital.cloud/ · `#/board` · `#/admin` · `/api/v1/health` 200 · `/api/v1/public/board` 200 (REG, counts 0)
+- `/var/www/pdhqflow` → `cloud` (git main), composer, .env production, migrations ครบ, Nginx + certbot, public/ui upload
+- 240: CLOUD_API_URL/SYNC key/CLOUD_SYNC_ENABLED=true, task `PDHQFlowFlowSync` ทุกนาที Last Result 0; board heartbeat → stale=false
+- live checks: Playwright landing/board/admin TOTP ผ่าน (ภาพ 37–39), admin TOTP login 200, health 200; รายละเอียด [DEPLOYMENT_2026-12-28_TH.md](DEPLOYMENT_2026-12-28_TH.md)
+- ยังค้าง: SMTP (HN online), visit/queue 254 ปิด (manual), UAT คิวจริง, backup, ลบ sudoers ชั่วคราว
+
+---
+
 # PDH QFlow v5.4 • ความคืบหน้า (28 ธ.ค. 2569) — Google Authenticator (cloud admin) + HIMPRO login (intranet) + QR 1 วัน
 
 - **cloud admin**: `#/admin` กรอกรหัส 6 หลัก Google Authenticator แทน admin key · `CLOUD_ADMIN_TOTP_SECRET` (`php artisan cloud:admin-totp`) · session 8 ชม. + กัน replay · `admin/login` `/admin/logout` · `CLOUD_ADMIN_KEY` optional legacy header

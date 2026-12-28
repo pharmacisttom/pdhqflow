@@ -1,6 +1,9 @@
 **สถานะล่าสุด (27 ธ.ค. 2569)** พัฒนาตาม `workflow_plan.md` แล้ว: จองคิวตาม Slot ล่วงหน้า → ตรวจผู้ป่วย HIMPRO 251 (pt.pt / pt.ptclass) → ใบนำทาง A5 พร้อม QR → รับเข้าคิว (ตรวจซ้ำ 251 → เขียน opd.opd + opd.oqueue 254 แบบมี gate/idempotent → WAITING) และใช้ตราโรงพยาบาลปลวกแดงทั้งระบบ (login, sidebar, จอทีวี, ใบนำทาง A5, favicon/PWA, cloud) — ดู [รายละเอียด workflow](docs/BOOKING_WORKFLOW.md) และ [สถานะ/ผลทดสอบ](PROJECT_STATUS.md)
 
 # PDH QFlow
+
+**LIVE (28 ธ.ค. 2569):** <https://hn.pluakdaenghospital.cloud/> · กระดานคิว <https://hn.pluakdaenghospital.cloud/#/board> · admin <https://hn.pluakdaenghospital.cloud/#/admin> (Google Authenticator) — ดู [DEPLOYMENT_2026-12-28_TH.md](docs/DEPLOYMENT_2026-12-28_TH.md)
+
 [สถานะและผลทดสอบ](PROJECT_STATUS.md) · [วิธีเปิดระบบ](docs/ADMIN_MANUAL_TH.md) · [Workflow การจองคิว](docs/BOOKING_WORKFLOW.md) · [สถาปัตยกรรม](docs/ARCHITECTURE.md) · [ข้อจำกัด HIMPRO](docs/HIMPRO_INTEGRATION_RELEASE_GATE.md)
 · [นำขึ้น VPS / เชื่อม cloud API](docs/VPS_DEPLOYMENT_TH.md) · [แผนขึ้น Hostinger VPS + กระดานคิวสาธารณะ](docs/HOSTINGER_VPS_GO_LIVE_PLAN_TH.md)
 

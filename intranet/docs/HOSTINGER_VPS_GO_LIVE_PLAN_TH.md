@@ -1,7 +1,7 @@
 # แผนนำ “กระดานคิวสาธารณะ” ขึ้น Hostinger VPS ของโรงพยาบาลปลวกแดง
 
-สถานะ 27 ธ.ค. 2569 — **โค้ดและขั้นตอนพร้อมแล้ว ยังไม่ได้ deploy หรือแก้ DNS จริง**
-(ยังไม่มี SSH credential ของ VPS และยังไม่มี A record ของ `hn.pluakdaenghospital.cloud`)
+สถานะ 28 ธ.ค. 2569 ~09:50 — **LIVE แล้ว** ที่ https://hn.pluakdaenghospital.cloud/ (ดู [DEPLOYMENT_2026-12-28_TH.md](DEPLOYMENT_2026-12-28_TH.md))
+(DNS A record + Let's Encrypt + deploy cloud + intranet sync + Task Scheduler ทำงานแล้ว)
 
 > **อัปเดต 28 ธ.ค. 2569 (v5.4) — ก่อน go-live:**
 > - **Cloud admin dashboard** (`/#/admin`) ใช้ **Google Authenticator** แทน admin key → ตั้ง `CLOUD_ADMIN_TOTP_SECRET` (สร้างด้วย `php artisan cloud:admin-totp`) · `CLOUD_ADMIN_KEY` เป็น legacy script header เท่านั้น
