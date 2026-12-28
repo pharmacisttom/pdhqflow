@@ -1,0 +1,8 @@
+# Include in Apache on 240 after configuring the hospital HTTPS virtual host.
+# Keep the application outside htdocs. Adjust path and subnet to the hospital network.
+Alias /pdhqflow/intranet/public/ "D:/apps/pdhqflow/intranet/public/"
+<Directory "D:/apps/pdhqflow/intranet/public">
+    Options -Indexes -MultiViews
+    AllowOverride FileInfo
+    Require ip 127.0.0.1 ::1 192.168.111.0/24
+</Directory>

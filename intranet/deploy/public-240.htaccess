@@ -1,0 +1,11 @@
+Options -Indexes -MultiViews
+Header always set Cache-Control "no-store"
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "DENY"
+Header always set Referrer-Policy "no-referrer"
+Header always set X-Robots-Tag "noindex"
+RewriteEngine On
+RewriteBase /pdhqflow/intranet/public/
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]

@@ -19,6 +19,7 @@ intranet/public/ui/
 cloud/public/ui/
 prototype/node_modules/
 prototype/dist/
+releases/
 
 # --- local runtime data ---
 *.log

@@ -1186,7 +1186,18 @@ function Settings({
             }}
           />
         )}
-        {!slots && <div className="sf-map-search"><Search size={16}/><input type="search" aria-label="ค้นหาจุดบริการ" placeholder="ค้นหาชื่อ รหัส หรือห้องบริการ" value={filter} onChange={e=>setFilter(e.target.value)}/></div>}
+        {!slots && (
+          <div className="sf-map-search">
+            <Search size={16} />
+            <input
+              type="search"
+              aria-label="ค้นหาจุดบริการ"
+              placeholder="ค้นหาชื่อ รหัส หรือห้องบริการ"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+          </div>
+        )}
         <div className="sf-list">
           {(slots
             ? board.slots.filter((x) => !point || x.point === point)
@@ -1348,7 +1359,7 @@ function Settings({
                 คำอธิบาย
                 <input name="description" defaultValue={p?.description || ""} />
               </label>
-              <HisMapping point={p}/>
+              <HisMapping point={p} />
             </>
           )}
           <label className="sf-check">
@@ -3646,5 +3657,4 @@ export default function Staff() {
     </div>
   );
 }
-
 

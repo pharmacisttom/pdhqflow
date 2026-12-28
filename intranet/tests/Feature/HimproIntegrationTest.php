@@ -24,6 +24,7 @@ class HimproIntegrationTest extends TestCase
         $pdo->exec('CREATE TABLE pt_pt (hn TEXT, cardid TEXT, passport TEXT, pttitle TEXT, ptfname TEXT, ptlname TEXT, ptsex TEXT, ptdob TEXT, ptphone TEXT, ptaddress TEXT)');
         $pdo->exec('CREATE TABLE pt_ptclass (hn TEXT, listno INTEGER, ptclass TEXT, subclass TEXT, classNo TEXT, startdate TEXT, expire TEXT, mainhos TEXT, subhos TEXT, class_default INTEGER)');
         $pdo->exec('CREATE TABLE hos_roomno (pcucode TEXT, roomcode TEXT, roomname TEXT)');
+        $pdo->exec('CREATE TABLE hos_clinic (pcucode TEXT, code TEXT, NAME TEXT)');
         $pdo->exec('CREATE TABLE hos_status_opd (pcucode TEXT, code TEXT, name TEXT, statustype TEXT)');
         $pdo->exec('CREATE TABLE hos_insclasses (pcucode TEXT, code TEXT, Name TEXT)');
 
@@ -33,6 +34,7 @@ class HimproIntegrationTest extends TestCase
         $pdo->exec("INSERT INTO pt_pt VALUES ('0005679', '1100200300402', 'P12345', 'นาง', 'ซ้ำ', 'สอง', '2', '1985-05-05', '0810000002', '789 หมู่ 3')");
         $pdo->exec("INSERT INTO pt_ptclass VALUES ('0001234', 1, 'UCS', NULL, 'UCS-0001', '2025-01-01', '2027-12-31', '10832', '10832', 1)");
         $pdo->exec("INSERT INTO hos_roomno VALUES ('10832', 'REG01', 'เวชระเบียน 1')");
+        $pdo->exec("INSERT INTO hos_clinic VALUES ('10832', 'OPD', 'ตรวจทั่วไป')");
         $pdo->exec("INSERT INTO hos_status_opd VALUES ('10832', '0', 'รอตรวจ', 'OPEN')");
         $pdo->exec("INSERT INTO hos_insclasses VALUES ('10832', 'UCS', 'สิทธิ์ทดสอบ')");
 
@@ -71,6 +73,8 @@ class HimproIntegrationTest extends TestCase
         $this->assertCount(2, $matchDup['matches']);
 
         $refs = $refReader->references();
+        $this->assertCount(1, $refs['clinics']);
+        $this->assertSame('ตรวจทั่วไป', $refs['clinics'][0]['name']);
         $this->assertCount(1, $refs['rooms']);
         $this->assertCount(1, $refs['opd_statuses']);
     }
@@ -157,3 +161,4 @@ class HimproIntegrationTest extends TestCase
         $this->assertNull($patient['classes'][0]['expire']);
     }
 }
+

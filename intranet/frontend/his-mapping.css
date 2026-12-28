@@ -1,0 +1,62 @@
+﻿.sf-map {
+  min-width: 0;
+  border: 1px solid var(--line, #dbe5e7);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 14px;
+}
+.sf-map legend {
+  font-weight: 700;
+  padding: 0 6px;
+  color: var(--ink, #123142);
+}
+.sf-map p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.sf-map-select {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.sf-map-select label {
+  font-weight: 600;
+}
+.sf-map-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line, #dbe5e7);
+  border-radius: 10px;
+  padding: 0 10px;
+  color: var(--muted, #536b77);
+}
+.sf-map-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 9px 0 !important;
+  color: var(--ink, #123142);
+}
+.sf-map-search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sf-map-select select {
+  width: 100%;
+  min-width: 0;
+}
+.sf-map-select small,
+.sf-map-note {
+  color: var(--muted, #536b77);
+}
+.sf-map .sf-alert button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}

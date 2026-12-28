@@ -45,8 +45,18 @@ final class HimproReferenceReader
         }
         unset($status);
 
+        $clinicStmt = $this->replica->prepare("SELECT code, NAME FROM hos{$this->sep}clinic{$where}ORDER BY code LIMIT 500");
+        $clinicStmt->execute($this->facility ? [$this->facility] : []);
+        $clinics = $clinicStmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($clinics as &$clinic) {
+            $clinic['name'] = $this->utf8($clinic['NAME'] ?? null);
+            unset($clinic['NAME']);
+        }
+        unset($clinic);
+
         return [
             'rooms' => $rooms,
+            'clinics' => $clinics,
             'opd_statuses' => $statuses,
         ];
     }
