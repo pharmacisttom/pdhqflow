@@ -42,7 +42,7 @@ try {
 $manifest = Join-Path $stage 'SHA256SUMS.txt'
 Get-ChildItem $stage -File -Recurse | Sort-Object FullName | ForEach-Object {
     (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() + '  ' + $_.FullName.Substring($stage.Length+1).Replace('\','/')
-} | Set-Content -Encoding utf8NoBOM $manifest
+} | Set-Content -Encoding ascii $manifest
 $zip = $stage + '.zip'
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
