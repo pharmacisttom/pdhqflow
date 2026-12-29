@@ -36,6 +36,8 @@ class ProjectionTest extends TestCase
         $id = (string) Str::uuid();
         $event = ['id' => $id, 'key' => $id, 'correlation' => $journey, 'schema' => '4.0', 'aggregate' => $journey, 'type' => 'QUEUE_STATUS_UPDATED', 'time' => time(), 'version' => 1, 'source' => 'intranet', 'payload' => ['state' => 'WAITING', 'hash' => hash('sha256', $token), 'number' => 'REG-123', 'point' => 'REG', 'date' => now('Asia/Bangkok')->addDay()->toDateString(), 'expires' => time() + 86400, 'revoked' => false]];
         Bus::consume(['events' => [$event], 'ack' => []]);
-        $this->postJson('/api/v1/public/journey', compact('token'))->assertNotFound();
+        $res = $this->postJson('/api/v1/public/journey', compact('token'))->assertNotFound();
+        $this->assertStringContainsString('ใช้ได้เฉพาะวันนัด', (string) $res->json('message'));
+        $this->assertStringContainsString('ธันวาคม', (string) $res->json('message'));
     }
 }

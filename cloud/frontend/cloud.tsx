@@ -750,8 +750,9 @@ export default function Cloud() {
   );
   // A revoked link or an expired session must hide previously cached data.
   const q = track.isError ? undefined : track.data;
+  const lastChecked = q?.checked ? Number(q.checked) : q?.updated;
   const stale =
-    track.isError || !q?.updated || Date.now() / 1000 - q.updated > 120;
+    track.isError || !q?.updated || !lastChecked || Date.now() / 1000 - lastChecked > 180;
   const progress = status.isError ? undefined : status.data?.status;
   const faq = [
     [
@@ -974,6 +975,15 @@ export default function Cloud() {
             </p>
             {track.isLoading ? (
               <p role="status">…</p>
+            ) : track.isError ? (
+              <p role="alert">
+                {track.error instanceof Error && track.error.message !== "Failed to fetch"
+                  ? track.error.message
+                  : l(
+                      "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง",
+                      "Cannot reach the server. Please try again.",
+                    )}
+              </p>
             ) : !q || q.expires <= Date.now() / 1000 ? (
               <p role="alert">
                 {l(
@@ -1037,7 +1047,7 @@ export default function Cloud() {
                 <button className="cl-lang" onClick={() => track.refetch()}>
                   <RefreshCw size={16} />
                   {l("อัปเดต", "Updated")}{" "}
-                  {new Date(q.updated * 1000).toLocaleTimeString()}
+                  {new Date((q.checked || q.updated) * 1000).toLocaleTimeString()}
                 </button>
               </>
             )}

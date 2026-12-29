@@ -29,13 +29,25 @@ Route::prefix('api/v1')->group(function () {
     Route::post('public/journey', function (Request $r) {
         $token = $r->validate(['token' => 'required|string|min:32|max:256'])['token'];
         $row = DB::table('projections')->where('hash', hash('sha256', $token))->first();
-        abort_unless($row, 404);
+        abort_unless($row, 404, 'ไม่พบลิงก์คิวนี้ กรุณาตรวจสอบ QR หรือติดต่อเจ้าหน้าที่');
         $data = json_decode($row->snapshot, true);
-        abort_if($data['revoked'] || $data['expires'] <= time(), 404);
-        abort_unless(($data['date'] ?? null) === now('Asia/Bangkok')->toDateString(), 404, 'ลิงก์นี้ใช้ได้เฉพาะวันนัด');
+        abort_unless(is_array($data), 404, 'ไม่พบลิงก์คิวนี้ กรุณาติดต่อเจ้าหน้าที่');
+        abort_if($data['revoked'] ?? false, 404, 'QR นี้ถูกยกเลิกแล้ว กรุณาติดต่อเจ้าหน้าที่');
+        abort_if(($data['expires'] ?? 0) <= time(), 404, 'QR นี้หมดอายุแล้ว กรุณาติดต่อเจ้าหน้าที่');
+        if (($data['date'] ?? null) !== now('Asia/Bangkok')->toDateString()) {
+            // A QR for tomorrow must not look "broken": tell the patient which
+            // appointment date it belongs to (the one-day rule is intentional).
+            $months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+                'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+            $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($data['date'] ?? '')) ? (string) $data['date'] : null;
+            $label = $date ? (int) substr($date, 8, 2).' '.$months[(int) substr($date, 5, 2) - 1].' '.((int) substr($date, 0, 4) + 543) : '';
+            abort(404, 'QR นี้ใช้ได้เฉพาะวันนัด'.($label !== '' ? ' '.$label : '').' เท่านั้น');
+        }
         unset($data['hash'],$data['revoked']);
 
-        return $data + ['updated' => $row->stamp];
+        // checked = last signed sync from 240 (heartbeat), so a quiet queue is
+        // not wrongly shown as stale just because its snapshot text did not change.
+        return $data + ['updated' => $row->stamp, 'checked' => (int) DB::table('queue_boards')->max('heartbeat')];
     })->middleware('throttle:60,1');
 
     Route::get('admin/dashboard', [CloudAdminController::class, 'dashboard'])->middleware('throttle:30,1');
