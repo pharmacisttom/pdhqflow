@@ -1,4 +1,4 @@
-Require local
+Require ip 127.0.0.1 ::1 192.168.111.0/24
 Options -Indexes -MultiViews
 Header always set Cache-Control "no-store"
 Header always set X-Content-Type-Options "nosniff"

@@ -1,0 +1,8 @@
+# Place at htdocs/pdhqflow/.htaccess only for the htdocs deployment.
+Options -Indexes -MultiViews
+Require ip 127.0.0.1 ::1 192.168.111.0/24
+RewriteEngine On
+RewriteRule ^$ /pdhqflow/intranet/public/ [R=302,L]
+# Only the intranet public directory may be served from this project.
+RewriteRule !^intranet/public(/|$) - [F,NC,L]
+RewriteRule (^|/)\. - [F,L]

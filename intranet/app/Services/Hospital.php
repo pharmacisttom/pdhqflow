@@ -25,10 +25,20 @@ final class Hospital
             '254' => $shared && empty($env['HIS_MAIN_HOST']) && ! empty($env['HIS_APPOINTMENT_DB_HOST'])
                 ? 'HIS_APPOINTMENT_DB_' : 'HIS_MAIN_',
         };
-        $isServer240 = $side === '240' && (
-            in_array($_SERVER['SERVER_ADDR'] ?? ($_SERVER['LOCAL_ADDR'] ?? ''), ['192.168.111.240'], true)
-            || str_starts_with($_SERVER['HTTP_HOST'] ?? '', '192.168.111.240')
-        );
+        $isServer240 = $side === '240' && self::isServer240();
+        // pdhtime uses DB_SERVER_* for its local MySQL connection on 240.
+        // The application database remains qflow, regardless of pdhtime's waittime database.
+        if ($isServer240 && $shared) {
+            $host = $env['DB_SERVER_HOST'] ?? 'localhost';
+            $port = (int) ($env['DB_SERVER_PORT'] ?? 3306);
+            $username = $env['DB_SERVER_USERNAME'] ?? '';
+            $password = $env['DB_SERVER_PASSWORD'] ?? '';
+            if ($host === '' || $username === '' || $password === '' || $port < 1 || $port > 65535) {
+                throw new RuntimeException('Missing pdhtime server database profile');
+            }
+
+            return compact('host', 'port', 'username', 'password');
+        }
         if ($isServer240 && ! empty($env['DB_LOCAL_USERNAME']) && ! empty($env['DB_LOCAL_PASSWORD'])) {
             return [
                 'host' => 'localhost',
@@ -46,6 +56,31 @@ final class Hospital
         }
 
         return compact('host', 'port', 'username', 'password');
+    }
+
+    private static function isServer240(): bool
+    {
+        $mode = strtolower((string) config('flow.server_profile', 'auto'));
+        if ($mode === 'server') {
+            return true;
+        }
+        if ($mode === 'xampp') {
+            return false;
+        }
+        if (($_SERVER['SERVER_ADDR'] ?? $_SERVER['LOCAL_ADDR'] ?? '') === '192.168.111.240') {
+            return true;
+        }
+        if (PHP_SAPI === 'cli' && function_exists('net_get_interfaces')) {
+            foreach ((array) @net_get_interfaces() as $interface) {
+                foreach ($interface['unicast'] ?? [] as $address) {
+                    if (($address['address'] ?? '') === '192.168.111.240') {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private static function readOnly(callable $fn, string $errorMessage)

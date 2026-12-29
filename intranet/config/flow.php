@@ -8,6 +8,7 @@ if (str_ends_with($cloud, '/api/v1')) {
 return [
     'live' => env('QFLOW_INTRANET_ENABLED', false),
     'profile' => env('QFLOW_PROFILE', 'dedicated'),
+    'server_profile' => env('QFLOW_SERVER_PROFILE', 'auto'),
     'facility' => env('HIS_PCUCODE', ''),
     'hospital_name' => env('QFLOW_HOSPITAL_NAME', 'โรงพยาบาลปลวกแดง'),
     'side' => 'intranet',

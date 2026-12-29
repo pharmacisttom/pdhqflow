@@ -1,6 +1,6 @@
-Options -Indexes
-Require local
+Options -Indexes -MultiViews
+Require ip 127.0.0.1 ::1 192.168.111.0/24
 RewriteEngine On
 RewriteRule ^$ /pdhqflow/intranet/public/ [R=302,L]
-RewriteRule !^(cloud|intranet)/public(/|$) - [F,NC]
-
+RewriteRule !^(cloud|intranet)/public(/|$) - [F,NC,L]
+RewriteRule (^|/)\. - [F,L]

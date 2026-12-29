@@ -1,0 +1,7 @@
+# Include in Apache server configuration if .htaccess is ignored.
+# Adjust the path and allowed subnet to the actual server.
+<Directory "D:/xampp/htdocs/pdhqflow">
+    Options -Indexes -MultiViews
+    AllowOverride FileInfo Options AuthConfig
+    Require ip 127.0.0.1 ::1 192.168.111.0/24
+</Directory>
