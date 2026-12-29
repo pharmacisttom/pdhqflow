@@ -5,4 +5,4 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./ui/brand/pdh-icon-192.png">
 <link rel="apple-touch-icon" href="./ui/brand/pdh-icon-180.png">
 <link rel="manifest" href="./ui/manifest.webmanifest">
-<link rel="stylesheet" href="./ui/app.css"></head><body style="margin:0"><div id="root"></div><script type="module" src="./ui/app.js"></script></body></html>
+<link rel="stylesheet" href="./ui/app.css?v={{ filemtime(public_path('ui/app.css')) }}"></head><body style="margin:0"><div id="root"></div><script type="module" src="./ui/app.js?v={{ filemtime(public_path('ui/app.js')) }}"></script></body></html>
