@@ -321,6 +321,12 @@ function Building() {
 }
 
 type BoardItem = { number: string; his_queue?: number | null };
+type BoardTicket = BoardItem & {
+  state: string;
+  start?: string | null;
+  end?: string | null;
+  priority?: boolean;
+};
 type BoardPoint = {
   code: string;
   name: string;
@@ -332,6 +338,8 @@ type BoardPoint = {
   called: BoardItem[];
   serving: BoardItem[];
   waiting: BoardItem[];
+  state_counts?: Record<string, number>;
+  tickets?: BoardTicket[];
 };
 type Board = {
   facility: string;
@@ -340,6 +348,21 @@ type Board = {
   generated_at: number;
   points: BoardPoint[];
 };
+
+const BOARD_STATES: [string, string, string][] = [
+  ["CALLED", "กำลังเรียก", "Now calling"],
+  ["IN_SERVICE", "กำลังรับบริการ", "In service"],
+  ["WAITING", "รอเรียก", "Waiting"],
+  ["WAITING_FOR_SLOT", "รอถึงช่วงเวลา", "Awaiting slot"],
+  ["BOOKED", "จองคิวแล้ว", "Booked"],
+  ["ISSUED", "ออกคิวแล้ว", "Issued"],
+  ["ON_HOLD", "พักคิว", "On hold"],
+  ["SKIPPED", "ข้ามคิว", "Skipped"],
+  ["TRANSFERRED", "ส่งต่อ", "Transferred"],
+  ["COMPLETED", "เสร็จสิ้น", "Completed"],
+  ["NO_SHOW", "ไม่มาตามนัด", "No show"],
+  ["CANCELLED", "ยกเลิก", "Cancelled"],
+];
 
 function PublicBoard({ l }: { l: (a: string, b: string) => string }) {
   const q = useQuery({
@@ -399,82 +422,157 @@ function PublicBoard({ l }: { l: (a: string, b: string) => string }) {
               )}
             </div>
           )}
-          <div className="cl-board-grid">
-            {b.points.map((p) => (
-              <article key={p.code} className="cl-board-card">
-                <header className="cl-board-cardhead">
-                  <div>
-                    <h2>{p.name}</h2>
-                    <small>
-                      {[
-                        p.english || p.code,
-                        p.room,
-                        p.building,
-                        p.floor ? l("ชั้น ", "Floor ") + p.floor : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  </div>
-                </header>
-                <div className="cl-board-now">
-                  <small>{l("กำลังเรียก", "Now calling")}</small>
-                  <div className="cl-board-big">
-                    {p.called.length === 0 ? (
-                      <span className="cl-board-empty">—</span>
-                    ) : (
-                      p.called.map((i, idx) => (
-                        <strong key={"c" + idx}>
-                          {i.number}
-                          {i.his_queue ? <small>HIS {i.his_queue}</small> : null}
-                        </strong>
-                      ))
-                    )}
-                  </div>
-                </div>
-                {p.serving.length > 0 && (
-                  <div className="cl-board-serving">
-                    <small>{l("กำลังให้บริการ", "In service")}</small>
+          <div className="cl-board-points">
+            {b.points.map((p) => {
+              const tickets: BoardTicket[] = p.tickets ?? [
+                ...p.called.map((i) => ({ ...i, state: "CALLED" })),
+                ...p.serving.map((i) => ({ ...i, state: "IN_SERVICE" })),
+                ...p.waiting.map((i) => ({ ...i, state: "WAITING" })),
+              ];
+              const stateCounts: Record<string, number> = p.state_counts ?? {
+                CALLED: p.counts.called,
+                IN_SERVICE: p.counts.serving,
+                WAITING: p.counts.waiting,
+                COMPLETED: p.counts.completed,
+              };
+              const slotCounts = new Map<string, number>();
+              for (const ticket of tickets) {
+                if (ticket.start && ticket.end) {
+                  const key = ticket.start + "–" + ticket.end;
+                  slotCounts.set(key, (slotCounts.get(key) ?? 0) + 1);
+                }
+              }
+              const stateLabel = (state: string) => {
+                const found = BOARD_STATES.find(([code]) => code === state);
+                return found ? l(found[1], found[2]) : state;
+              };
+              return (
+                <article key={p.code} className="cl-board-point">
+                  <div className="cl-board-pointhead">
                     <div>
-                      {p.serving.map((i, idx) => (
-                        <span key={"s" + idx}>
-                          {i.number}
-                          {i.his_queue ? " · HIS " + i.his_queue : ""}
-                        </span>
-                      ))}
+                      <h2>{p.name}</h2>
+                      <small>
+                        {[
+                          p.english || p.code,
+                          p.room,
+                          p.building,
+                          p.floor ? l("ชั้น ", "Floor ") + p.floor : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </div>
+                    <div className="cl-board-live">
+                      <div>
+                        <small>{l("กำลังเรียก", "Now calling")}</small>
+                        <strong>
+                          {p.called.length
+                            ? p.called.map((i) => i.number).join(", ")
+                            : "—"}
+                        </strong>
+                      </div>
+                      <div>
+                        <small>{l("กำลังให้บริการ", "In service")}</small>
+                        <strong>
+                          {p.serving.length
+                            ? p.serving.map((i) => i.number).join(", ")
+                            : "—"}
+                        </strong>
+                      </div>
                     </div>
                   </div>
-                )}
-                <div className="cl-board-waiting">
-                  <div className="cl-board-label">
-                    {l("รอเรียก", "Waiting")} <b>{p.counts.waiting}</b>
+                  <div
+                    className="cl-statecounts"
+                    aria-label={l("สถานะคิวทั้งหมดวันนี้", "All queue statuses today")}
+                  >
+                    {BOARD_STATES.map(([code, th, en]) => {
+                      const count = stateCounts[code] ?? 0;
+                      return (
+                        <div
+                          key={code}
+                          className={`cl-statecount cl-state-${code.toLowerCase()}${count ? " has" : " zero"}`}
+                        >
+                          <span>{l(th, en)}</span>
+                          <b>{count}</b>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div className="cl-board-list">
-                    {p.waiting.length === 0 ? (
-                      <span className="cl-board-empty">—</span>
+                  {slotCounts.size > 0 && (
+                    <div className="cl-slotrow">
+                      <span className="cl-slotrow-label">
+                        {l("ช่วงเวลาวันนี้", "Today's time slots")}
+                      </span>
+                      <div className="cl-slotpills">
+                        {[...slotCounts.entries()].map(([slot, count]) => (
+                          <span key={slot} className="cl-slotpill">
+                            {slot}
+                            <b>{count}</b>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="cl-qtablewrap">
+                    {tickets.length === 0 ? (
+                      <p className="cl-qempty">
+                        {l(
+                          "ยังไม่มีคิวในระบบวันนี้",
+                          "No queue tickets today yet.",
+                        )}
+                      </p>
                     ) : (
-                      p.waiting.map((i, idx) => (
-                        <span key={"w" + idx}>
-                          {i.number}
-                          {i.his_queue ? <small>HIS {i.his_queue}</small> : null}
-                        </span>
-                      ))
+                      <table className="cl-qtable">
+                        <thead>
+                          <tr>
+                            <th>{l("คิว", "Queue")}</th>
+                            <th>{l("ช่วงเวลา", "Time slot")}</th>
+                            <th>{l("สถานะ", "Status")}</th>
+                            <th>{l("คิว HIS", "HIS queue")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tickets.map((ticket, index) => (
+                            <tr
+                              key={ticket.number + "-" + index}
+                              className={`cl-qrow-${ticket.state.toLowerCase()}`}
+                            >
+                              <td>
+                                <strong>{ticket.number}</strong>
+                              </td>
+                              <td>
+                                {ticket.start && ticket.end
+                                  ? ticket.start + "–" + ticket.end
+                                  : "—"}
+                              </td>
+                              <td>
+                                <span
+                                  className={`cl-statusbadge cl-state-${ticket.state.toLowerCase()}`}
+                                >
+                                  {stateLabel(ticket.state)}
+                                </span>
+                              </td>
+                              <td>
+                                {ticket.his_queue == null
+                                  ? "—"
+                                  : ticket.his_queue}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     )}
                   </div>
-                </div>
-                <footer className="cl-board-foot">
-                  {l("เสร็จสิ้นวันนี้", "Completed today")}{" "}
-                  <b>{p.counts.completed}</b>
-                </footer>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </>
       )}
       <p className="cl-board-note">
         {l(
-          "แสดงเฉพาะหมายเลขคิวและจำนวนคิว ไม่มีชื่อหรือ HN · ระบบอัปเดตทุก 15 วินาที",
-          "Queue numbers and counts only — no names or HN. Refreshes every 15 seconds.",
+          "แสดงเลขคิว ช่วงเวลา และสถานะของคิววันนี้ — ไม่มีชื่อหรือ HN · อัปเดตทุก 15 วินาที",
+          "Queue numbers, time slots and statuses for today — no names or HN. Refreshes every 15 seconds.",
         )}
       </p>
     </section>
@@ -1055,56 +1153,55 @@ export default function Cloud() {
           </section>
         ) : step === 0 ? (
           <>
-            <section className="cl-hero">
-              <div>
-                <p className="cl-kicker">
-                  <Activity size={18} /> PDH • PATIENT PORTAL
-                </p>
-                <h1>{t("portal")}</h1>
-                <p>
-                  {l(
-                    hnOnline
-                      ? "ขอเลขประจำตัวผู้ป่วย (HN) ก่อนมารับบริการ"
-                      : "ระบบขอ HN ออนไลน์ปิดให้บริการชั่วคราว",
-                    hnOnline
-                      ? "Request a hospital number (HN) before your visit."
-                      : "Online HN requests are temporarily closed.",
-                  )}
-                </p>
-                {hnOnline ? (
-                  <button className="cl-cta" onClick={() => begin("new")}>
-                    <ClipboardPlus />
-                    {t("new")}
-                    <ArrowRight size={20} />
-                  </button>
-                ) : (
-                  <div role="alert" style={{ marginTop: 18 }}>
-                    {l(
-                      "กรุณาติดต่อจุดลงทะเบียน / เวชระเบียนที่โรงพยาบาล เพื่อขอ HN หรือตรวจสอบสถานะคำขอ",
-                      "Please contact hospital registration / medical records to request an HN or check your request.",
-                    )}
-                  </div>
-                )}
-              </div>
-              <Building />
-            </section>
             {hnOnline && (
-              <section className="cl-actions">
-                {(["existing", "status"] as const).map((k, i) => (
-                  <button key={k} onClick={() => begin(k)}>
-                    <span>{i ? <Inbox /> : <IdCard />}</span>
-                    <b>
-                      {t(k)}
-                      <small>
-                        {i
-                          ? l("ตรวจสอบผลด้วยรหัสอ้างอิง", "Use your reference code")
-                          : l("สำหรับผู้ที่เคยมารับบริการ", "For returning patients")}
-                      </small>
-                    </b>
-                    <ChevronRight />
-                  </button>
-                ))}
-              </section>
+              <>
+                <section className="cl-hero">
+                  <div>
+                    <p className="cl-kicker">
+                      <Activity size={18} /> PDH • PATIENT PORTAL
+                    </p>
+                    <h1>{t("portal")}</h1>
+                    <p>
+                      {l(
+                        "ขอเลขประจำตัวผู้ป่วย (HN) ก่อนมารับบริการ",
+                        "Request a hospital number (HN) before your visit.",
+                      )}
+                    </p>
+                    <button className="cl-cta" onClick={() => begin("new")}>
+                      <ClipboardPlus />
+                      {t("new")}
+                      <ArrowRight size={20} />
+                    </button>
+                  </div>
+                  <Building />
+                </section>
+                <section className="cl-actions">
+                  {(["existing", "status"] as const).map((k, i) => (
+                    <button key={k} onClick={() => begin(k)}>
+                      <span>{i ? <Inbox /> : <IdCard />}</span>
+                      <b>
+                        {t(k)}
+                        <small>
+                          {i
+                            ? l("ตรวจสอบผลด้วยรหัสอ้างอิง", "Use your reference code")
+                            : l("สำหรับผู้ที่เคยมารับบริการ", "For returning patients")}
+                        </small>
+                      </b>
+                      <ChevronRight />
+                    </button>
+                  ))}
+                </section>
+              </>
+            )}
+            <PublicBoard l={l} />
+            {!hnOnline && (
+              <p className="cl-tip" role="alert">
+                <ShieldCheck size={16} />
+                {l(
+                  "ระบบขอ HN ออนไลน์ปิดให้บริการชั่วคราว · กรุณาติดต่อจุดลงทะเบียน / เวชระเบียนที่โรงพยาบาล เพื่อขอ HN หรือตรวจสอบสถานะคำขอ",
+                  "Online HN requests are temporarily closed. Please contact hospital registration / medical records to request an HN or check your request.",
+                )}
+              </p>
             )}
             <p className="cl-tip">
               <ScanLine />
@@ -1113,11 +1210,6 @@ export default function Cloud() {
                 "Already have a navigation sheet? Scan its QR to track your queue.",
               )}
             </p>
-            <button className="cl-board-link" onClick={() => nav("/board")}>
-              <Monitor size={18} />
-              {l("ดูกระดานคิวรวมของโรงพยาบาล", "View the public queue board")}
-              <ArrowRight size={18} />
-            </button>
             <section className="cl-faq">
               <h2>
                 <CircleHelp />

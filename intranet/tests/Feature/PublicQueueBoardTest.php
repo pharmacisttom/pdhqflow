@@ -44,6 +44,12 @@ class PublicQueueBoardTest extends TestCase
         $this->ticket('REG', 'IN_SERVICE', 'REG-104');
         $this->ticket('REG', 'COMPLETED', 'REG-105');
         $this->ticket('REG', 'CANCELLED', 'REG-106');
+        $slot = DB::table('service_slots')->insertGetId([
+            'point' => 'REG', 'date' => now('Asia/Bangkok')->toDateString(),
+            'start' => '09:00', 'end' => '10:00', 'capacity' => 5, 'reserved' => 0,
+            'used' => 1, 'open' => true, 'version' => 1,
+        ]);
+        $this->ticket('REG', 'ISSUED', 'REG-107', ['slot' => $slot, 'his_queue' => 9]);
         $this->ticket('LAB', 'WAITING', 'LAB-001');
 
         $board = (new PublicQueueBoard)->build();
@@ -56,6 +62,18 @@ class PublicQueueBoardTest extends TestCase
         $this->assertSame(7, $point['waiting'][0]['his_queue']);
         $this->assertSame(['REG-103'], array_column($point['called'], 'number'));
         $this->assertSame(['REG-104'], array_column($point['serving'], 'number'));
+        $this->assertSame([
+            'CALLED' => 1, 'IN_SERVICE' => 1, 'WAITING' => 2, 'WAITING_FOR_SLOT' => 0,
+            'BOOKED' => 0, 'ISSUED' => 1, 'ON_HOLD' => 0, 'SKIPPED' => 0,
+            'TRANSFERRED' => 0, 'COMPLETED' => 1, 'NO_SHOW' => 0, 'CANCELLED' => 1,
+        ], $point['state_counts']);
+        $this->assertCount(7, $point['tickets']);
+        $issued = collect($point['tickets'])->firstWhere('state', 'ISSUED');
+        $this->assertSame('REG-107', $issued['number']);
+        $this->assertSame('09:00', $issued['start']);
+        $this->assertSame('10:00', $issued['end']);
+        $this->assertSame(9, $issued['his_queue']);
+        $this->assertContains('CANCELLED', array_column($point['tickets'], 'state'));
 
         $json = json_encode($board, JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('TESTSECRET-HN', $json);

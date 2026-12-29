@@ -15,6 +15,22 @@ use Illuminate\Support\Facades\DB;
  */
 final class PublicQueueBoard
 {
+    /** Every state a queue ticket can expose on the public board (numbers only). */
+    public const STATES = [
+        'CALLED',
+        'IN_SERVICE',
+        'WAITING',
+        'WAITING_FOR_SLOT',
+        'BOOKED',
+        'ISSUED',
+        'ON_HOLD',
+        'SKIPPED',
+        'TRANSFERRED',
+        'COMPLETED',
+        'NO_SHOW',
+        'CANCELLED',
+    ];
+
     /** Stable aggregate id for this facility's board (a valid UUID v4-shaped id). */
     public static function aggregate(): string
     {
@@ -52,6 +68,30 @@ final class PublicQueueBoard
             ->groupBy('point')
             ->pluck('c', 'point');
 
+        // All of today's queue numbers, including states that are not yet in
+        // the waiting room (BOOKED, ISSUED, cancelled, completed, ...). This
+        // lets the public page show the complete status table without names,
+        // HN, tokens, or journey ids.
+        $allRows = DB::table('queue_tickets as t')
+            ->leftJoin('service_slots as s', 's.id', '=', 't.slot')
+            ->where('t.date', $date)
+            ->whereIn('t.point', $points->pluck('code')->all())
+            ->orderByRaw("COALESCE(s.start, '99:99')")
+            ->orderByDesc('t.priority')
+            ->orderBy('t.id')
+            ->get(['t.point', 't.number', 't.state', 't.his_queue', 't.priority', 's.start', 's.end']);
+        $allByPoint = [];
+        foreach ($allRows as $r) {
+            $allByPoint[$r->point][] = [
+                'number' => (string) $r->number,
+                'state' => (string) $r->state,
+                'start' => $r->start,
+                'end' => $r->end,
+                'his_queue' => $r->his_queue === null ? null : (int) $r->his_queue,
+                'priority' => (bool) $r->priority,
+            ];
+        }
+
         $out = [];
         foreach ($points as $p) {
             $group = ['WAITING' => [], 'CALLED' => [], 'IN_SERVICE' => []];
@@ -64,6 +104,10 @@ final class PublicQueueBoard
                     $item['his_queue'] = (int) $r->his_queue;
                 }
                 $group[$r->state][] = $item;
+            }
+            $stateCounts = array_fill_keys(self::STATES, 0);
+            foreach ($allByPoint[$p->code] ?? [] as $ticket) {
+                $stateCounts[$ticket['state']] = ($stateCounts[$ticket['state']] ?? 0) + 1;
             }
             $out[] = [
                 'code' => $p->code,
@@ -81,6 +125,8 @@ final class PublicQueueBoard
                 'called' => $group['CALLED'],
                 'serving' => $group['IN_SERVICE'],
                 'waiting' => $group['WAITING'],
+                'state_counts' => $stateCounts,
+                'tickets' => $allByPoint[$p->code] ?? [],
             ];
         }
 

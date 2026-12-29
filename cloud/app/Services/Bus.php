@@ -132,6 +132,15 @@ class Bus
             'points.*.waiting' => 'present|array|max:200',
             'points.*.waiting.*.number' => 'required|string|max:30',
             'points.*.waiting.*.his_queue' => 'nullable|integer|min:0|max:100000',
+            'points.*.state_counts' => 'sometimes|array|max:30',
+            'points.*.state_counts.*' => 'integer|min:0|max:100000',
+            'points.*.tickets' => 'sometimes|array|max:1000',
+            'points.*.tickets.*.number' => 'required|string|max:30',
+            'points.*.tickets.*.state' => 'required|string|max:40',
+            'points.*.tickets.*.start' => 'nullable|string|max:5',
+            'points.*.tickets.*.end' => 'nullable|string|max:5',
+            'points.*.tickets.*.his_queue' => 'nullable|integer|min:0|max:100000',
+            'points.*.tickets.*.priority' => 'sometimes|boolean',
         ])->validate();
 
         $numbers = static function (array $items): array {
@@ -147,7 +156,7 @@ class Bus
 
         $points = [];
         foreach ($data['points'] as $pt) {
-            $points[] = [
+            $point = [
                 'code' => $pt['code'], 'name' => $pt['name'], 'room' => $pt['room'] ?? null,
                 'building' => $pt['building'] ?? null, 'floor' => $pt['floor'] ?? null, 'english' => $pt['english'] ?? null,
                 'counts' => [
@@ -156,6 +165,28 @@ class Bus
                 ],
                 'called' => $numbers($pt['called']), 'serving' => $numbers($pt['serving']), 'waiting' => $numbers($pt['waiting']),
             ];
+            if (array_key_exists('state_counts', $pt)) {
+                $stateCounts = [];
+                foreach ($pt['state_counts'] as $state => $count) {
+                    if (preg_match('/^[A-Z_]{2,32}$/', (string) $state)) {
+                        $stateCounts[$state] = (int) $count;
+                    }
+                }
+                $point['state_counts'] = $stateCounts;
+            }
+            if (array_key_exists('tickets', $pt)) {
+                $point['tickets'] = array_map(static function (array $ticket): array {
+                    return [
+                        'number' => (string) $ticket['number'],
+                        'state' => (string) $ticket['state'],
+                        'start' => $ticket['start'] ?? null,
+                        'end' => $ticket['end'] ?? null,
+                        'his_queue' => isset($ticket['his_queue']) ? (int) $ticket['his_queue'] : null,
+                        'priority' => (bool) ($ticket['priority'] ?? false),
+                    ];
+                }, $pt['tickets']);
+            }
+            $points[] = $point;
         }
         $board = [
             'facility' => $data['facility'], 'hospital' => $data['hospital'], 'date' => $data['date'],
