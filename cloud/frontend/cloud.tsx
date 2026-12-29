@@ -349,8 +349,9 @@ function PublicBoard({ l }: { l: (a: string, b: string) => string }) {
     retry: false,
   });
   const b: Board | undefined = q.data?.board;
-  const updated = q.data?.updated
-    ? new Date(q.data.updated * 1000).toLocaleTimeString("th-TH", {
+  const boardTime = q.data?.checked || q.data?.updated;
+  const updated = boardTime
+    ? new Date(boardTime * 1000).toLocaleTimeString("th-TH", {
         hour: "2-digit",
         minute: "2-digit",
       })
